@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers\Admin;
+
+use App\Core\Request;
+use App\Core\Response;
+use App\Core\Session;
+use App\Core\View;
+use App\Services\UserService;
+
+final class UserController
+{
+    public function index(Request $request): Response
+    {
+        $search = (string) $request->query('search', '');
+        $page = (int) $request->query('page', 1);
+        $data = (new UserService())->adminList($search, $page, 10);
+        $data['msg'] = (string) Session::pull('success', '');
+
+        return View::render('admin/users', $request, $data);
+    }
+
+    public function save(Request $request): Response
+    {
+        (new UserService())->adminSave(
+            [
+                'id' => $request->input('id', 0),
+                'full_name' => $request->input('full_name', ''),
+                'email' => $request->input('email', ''),
+                'phone' => $request->input('phone', ''),
+                'role' => $request->input('role', 'user'),
+                'password' => $request->input('password', ''),
+            ],
+            $request->file('avatar')
+        );
+
+        return Response::redirect($request->url('/admin/users'));
+    }
+
+    public function delete(Request $request): Response
+    {
+        $id = (int) $request->query('delete', 0);
+        if ($id > 0) {
+            (new UserService())->delete($id);
+        }
+
+        return Response::redirect($request->url('/admin/users'));
+    }
+}

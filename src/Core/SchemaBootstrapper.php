@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core;
+
+use PDO;
+use Throwable;
+
+/**
+ * Tự động bổ sung các bảng/cột cho SkyMode theo cơ chế idempotent
+ * để website hoạt động ngay mà không cần thao tác SQL thủ công.
+ */
+final class SchemaBootstrapper
+{
+    private const VERSION_FLAG = 'schema_group1_v5.flag';
+
+    public static function ensure(bool $force = false): void
+    {
+        $cacheDir = (string) Config::get('app.paths.cache', dirname(__DIR__, 2) . '/storage/cache');
+        $flagFile = $cacheDir . '/' . self::VERSION_FLAG;
+
+        if (!$force && is_file($flagFile)) {
+            return;
+        }
+
+        try {
+            $pdo = Database::connection();
+            self::migrate($pdo);
+
+            if (!is_dir($cacheDir)) {
+                @mkdir($cacheDir, 0775, true);
+            }
+            @file_put_contents($flagFile, date('c'));
+        } catch (Throwable $e) {
+            Logger::error('SchemaBootstrapper error: ' . $e->getMessage());
+        }
+    }
+
+    public static function migrate(PDO $pdo): void
+    {
+        // 1. Bổ sung cột biến thể cho order_details
+        self::addColumnIfMissing($pdo, 'order_details', 'selected_size', 'VARCHAR(50) NULL AFTER `product_id`');
+        self::addColumnIfMissing($pdo, 'order_details', 'selected_color', 'VARCHAR(100) NULL AFTER `selected_size`');
+
+        // 2. Bổ sung cột mã giảm giá & phương thức thanh toán cho orders
+        self::addColumnIfMissing($pdo, 'orders', 'coupon_code', 'VARCHAR(50) NULL AFTER `total_amount`');
+        self::addColumnIfMissing($pdo, 'orders', 'discount_amount', 'DECIMAL(15,2) NOT NULL DEFAULT 0.00 AFTER `coupon_code`');
+        self::addColumnIfMissing($pdo, 'orders', 'payment_method', "VARCHAR(50) NOT NULL DEFAULT 'cod' AFTER `discount_amount`");
+
+        // 2b. Bổ sung cột phân loại giới tính (nam / nu / unisex) cho categories
+        if (!self::hasColumn($pdo, 'categories', 'gender')) {
+            $pdo->exec("ALTER TABLE `categories` ADD COLUMN `gender` ENUM('nam','nu','unisex') NOT NULL DEFAULT 'unisex' AFTER `slug`");
+            $pdo->exec("UPDATE `categories` SET `gender` = 'nam' WHERE LOWER(`name`) LIKE '%nam%' OR LOWER(`slug`) LIKE '%-nam%' OR LOWER(`slug`) LIKE 'nam-%'");
+            $pdo->exec("UPDATE `categories` SET `gender` = 'nu' WHERE LOWER(`name`) LIKE '%nữ%' OR LOWER(`name`) LIKE '%váy%' OR LOWER(`name`) LIKE '%đầm%' OR LOWER(`slug`) LIKE '%-nu%' OR LOWER(`slug`) LIKE '%vay%' OR LOWER(`slug`) LIKE '%dam%'");
+        }
+
+        // 2c. Bổ sung cột giảm giá theo % cho products (0-90%) + seed mẫu cho một vài sản phẩm mới nhất để hiển thị Flash Sale ngay
+        if (!self::hasColumn($pdo, 'products', 'discount_percent')) {
+            $pdo->exec('ALTER TABLE `products` ADD COLUMN `discount_percent` TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER `price`');
+            $latestIds = $pdo->query('SELECT id FROM `products` ORDER BY id DESC LIMIT 4')->fetchAll(PDO::FETCH_COLUMN);
+            $presetDiscounts = [20, 30, 15, 25];
+            $upd = $pdo->prepare('UPDATE `products` SET `discount_percent` = ? WHERE `id` = ?');
+            foreach ($latestIds as $idx => $pid) {
+                $upd->execute([$presetDiscounts[$idx] ?? 20, (int) $pid]);
+            }
+        }
+
+        // 3. Bảng coupons (Mã giảm giá / Voucher)
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS `coupons` (
+                `id` INT(11) NOT NULL AUTO_INCREMENT,
+                `code` VARCHAR(50) NOT NULL,
+                `discount_type` ENUM('percent','fixed') NOT NULL DEFAULT 'percent',
+                `discount_value` DECIMAL(15,2) NOT NULL,
+                `min_order_amount` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+                `max_uses` INT(11) DEFAULT NULL,
+                `used_count` INT(11) NOT NULL DEFAULT 0,
+                `expires_at` DATETIME DEFAULT NULL,
+                `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+                `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `uniq_coupon_code` (`code`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+        ");
+
+        // 4. Bảng reviews (Đánh giá & sao sản phẩm)
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS `reviews` (
+                `id` INT(11) NOT NULL AUTO_INCREMENT,
+                `product_id` INT(11) NOT NULL,
+                `user_id` INT(11) NOT NULL,
+                `rating` TINYINT(1) NOT NULL,
+                `comment` TEXT DEFAULT NULL,
+                `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `uniq_review_product_user` (`product_id`, `user_id`),
+                KEY `idx_reviews_product` (`product_id`),
+                KEY `idx_reviews_user` (`user_id`),
+                CONSTRAINT `fk_reviews_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE,
+                CONSTRAINT `fk_reviews_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+        ");
+
+        // 5. Bảng wishlists (Danh sách sản phẩm yêu thích)
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS `wishlists` (
+                `id` INT(11) NOT NULL AUTO_INCREMENT,
+                `user_id` INT(11) NOT NULL,
+                `product_id` INT(11) NOT NULL,
+                `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `uniq_wishlist_user_product` (`user_id`, `product_id`),
+                KEY `idx_wishlist_product` (`product_id`),
+                CONSTRAINT `fk_wishlists_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+                CONSTRAINT `fk_wishlists_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+        ");
+
+        // 6. Seed sẵn 2 mã giảm giá mẫu nếu bảng coupons đang trống
+        $countCoupons = (int) $pdo->query('SELECT COUNT(*) FROM `coupons`')->fetchColumn();
+        if ($countCoupons === 0) {
+            $stmt = $pdo->prepare(
+                'INSERT IGNORE INTO `coupons` (`code`, `discount_type`, `discount_value`, `min_order_amount`, `max_uses`, `expires_at`, `is_active`)
+                 VALUES (?, ?, ?, ?, ?, ?, 1)'
+            );
+            $stmt->execute(['SKYMODE10', 'percent', 10, 300000, 100, '2027-12-31 23:59:59']);
+            $stmt->execute(['GIAM50K', 'fixed', 50000, 500000, 100, '2027-12-31 23:59:59']);
+        }
+    }
+
+    private static function hasColumn(PDO $pdo, string $table, string $column): bool
+    {
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?'
+        );
+        $stmt->execute([$table, $column]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    private static function addColumnIfMissing(PDO $pdo, string $table, string $column, string $definition): void
+    {
+        if (!self::hasColumn($pdo, $table, $column)) {
+            $pdo->exec("ALTER TABLE `{$table}` ADD COLUMN `{$column}` {$definition}");
+        }
+    }
+}
