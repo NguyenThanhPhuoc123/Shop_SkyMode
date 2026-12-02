@@ -63,7 +63,7 @@ final class WishlistRepository
              JOIN products p ON p.id = w.product_id
              LEFT JOIN categories c ON c.id = p.category_id
              WHERE w.user_id = ?
-             ORDER BY w.created_at DESC'
+             ORDER BY w.created_at DESC',
         );
         $stmt->execute([$userId]);
         return $stmt->fetchAll();

@@ -34,7 +34,7 @@ final class NewsController
                 'content' => $request->input('content', ''),
             ],
             $request->file('thumbnail'),
-            (int) ($user['id'] ?? 1)
+            (int) ($user['id'] ?? 1),
         );
 
         return Response::redirect($request->url('/admin/news'));

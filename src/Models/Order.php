@@ -32,9 +32,8 @@ final class Order
         public readonly string $status,
         public readonly ?string $createdAt = null,
         public readonly ?string $customerName = null,
-        public readonly ?string $customerAvatar = null
-    ) {
-    }
+        public readonly ?string $customerAvatar = null,
+    ) {}
 
     /**
      * @param array<string, mixed> $row
@@ -52,7 +51,7 @@ final class Order
             status: (string) ($row['status'] ?? 'pending'),
             createdAt: isset($row['created_at']) ? (string) $row['created_at'] : null,
             customerName: isset($row['customer_name']) ? (string) $row['customer_name'] : null,
-            customerAvatar: isset($row['customer_avatar']) ? (string) $row['customer_avatar'] : null
+            customerAvatar: isset($row['customer_avatar']) ? (string) $row['customer_avatar'] : null,
         );
     }
 

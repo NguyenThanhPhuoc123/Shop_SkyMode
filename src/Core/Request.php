@@ -23,9 +23,8 @@ final class Request
         private array $post = [],
         private array $files = [],
         private array $server = [],
-        private ?string $rawBody = null
-    ) {
-    }
+        private ?string $rawBody = null,
+    ) {}
 
     public static function capture(): self
     {
@@ -60,16 +59,7 @@ final class Request
             $path = rtrim($path, '/');
         }
 
-        return new self(
-            $method,
-            $path,
-            $basePath,
-            $_GET,
-            $_POST,
-            $_FILES,
-            $_SERVER,
-            null
-        );
+        return new self($method, $path, $basePath, $_GET, $_POST, $_FILES, $_SERVER, null);
     }
 
     public function method(): string
@@ -138,17 +128,21 @@ final class Request
     {
         $accept = strtolower((string) ($this->server['HTTP_ACCEPT'] ?? ''));
         $contentType = strtolower((string) ($this->server['CONTENT_TYPE'] ?? ''));
-        return str_contains($accept, 'application/json')
-            || str_contains($contentType, 'application/json')
-            || str_starts_with($this->path, '/api/')
-            || in_array($this->path, [
-                '/chat_api.php',
-                '/ajax_cart.php',
-                '/handle_cart_actions.php',
-                '/get_order_detail.php',
-                '/admin/get_demo_images.php',
-                '/admin/process_orders_ajax.php',
-            ], true);
+        return str_contains($accept, 'application/json') ||
+            str_contains($contentType, 'application/json') ||
+            str_starts_with($this->path, '/api/') ||
+            in_array(
+                $this->path,
+                [
+                    '/chat_api.php',
+                    '/ajax_cart.php',
+                    '/handle_cart_actions.php',
+                    '/get_order_detail.php',
+                    '/admin/get_demo_images.php',
+                    '/admin/process_orders_ajax.php',
+                ],
+                true,
+            );
     }
 
     public function url(string $path = '/'): string

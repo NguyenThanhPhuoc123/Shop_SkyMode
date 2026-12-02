@@ -13,7 +13,7 @@ final class ProductService
     public function __construct(
         private ?ProductRepository $products = null,
         private ?CategoryRepository $categories = null,
-        private ?UploadService $uploads = null
+        private ?UploadService $uploads = null,
     ) {
         $this->products = $products ?? new ProductRepository();
         $this->categories = $categories ?? new CategoryRepository();
@@ -46,7 +46,7 @@ final class ProductService
         if ($discount <= 0) {
             return $base;
         }
-        return round($base * (100 - $discount) / 100);
+        return round(($base * (100 - $discount)) / 100);
     }
 
     /**
@@ -108,11 +108,11 @@ final class ProductService
         int $page,
         int $limit = 6,
         ?string $gender = null,
-        bool $onlyOnSale = false
+        bool $onlyOnSale = false,
     ): array {
         $safePage = max(1, $page);
         $offset = ($safePage - 1) * $limit;
-        $safeGender = ($gender !== null && in_array($gender, ['nam', 'nu', 'unisex'], true)) ? $gender : null;
+        $safeGender = $gender !== null && in_array($gender, ['nam', 'nu', 'unisex'], true) ? $gender : null;
 
         $range = $this->products->priceRange(null);
         $dbMin = $range['min_p'];
@@ -120,7 +120,17 @@ final class ProductService
         $effectiveMax = $maxPrice <= 0 ? $dbMax : $maxPrice;
 
         $flashSaleActive = FlashSaleService::isActive();
-        $result = $this->products->filterPaginate($categoryId, $search, $minPrice, $effectiveMax, $limit, $offset, $safeGender, $onlyOnSale, $flashSaleActive);
+        $result = $this->products->filterPaginate(
+            $categoryId,
+            $search,
+            $minPrice,
+            $effectiveMax,
+            $limit,
+            $offset,
+            $safeGender,
+            $onlyOnSale,
+            $flashSaleActive,
+        );
         $categoryService = new CategoryService($this->categories);
 
         return [
@@ -144,8 +154,13 @@ final class ProductService
     /**
      * @return array<string, mixed>|null
      */
-    public function listByCategorySlug(string $slug, float $minPrice, float $maxPrice, int $page, int $limit = 9): ?array
-    {
+    public function listByCategorySlug(
+        string $slug,
+        float $minPrice,
+        float $maxPrice,
+        int $page,
+        int $limit = 9,
+    ): ?array {
         $category = $this->categories->findBySlug($slug);
         if ($category === null) {
             return null;
@@ -161,7 +176,17 @@ final class ProductService
         $effectiveMax = $maxPrice <= 0 ? $dbMax : $maxPrice;
 
         $flashSaleActive = FlashSaleService::isActive();
-        $result = $this->products->filterPaginate($catId, '', $minPrice, $effectiveMax, $limit, $offset, null, false, $flashSaleActive);
+        $result = $this->products->filterPaginate(
+            $catId,
+            '',
+            $minPrice,
+            $effectiveMax,
+            $limit,
+            $offset,
+            null,
+            false,
+            $flashSaleActive,
+        );
         $categoryService = new CategoryService($this->categories);
 
         return [
@@ -212,7 +237,7 @@ final class ProductService
         if ($expandNumericRange && preg_match('/^(\d{2})\s*[-–]\s*(\d{2})$/', $text, $m)) {
             $start = (int) $m[1];
             $end = (int) $m[2];
-            if ($start <= $end && ($end - $start) <= 15) {
+            if ($start <= $end && $end - $start <= 15) {
                 $opts = [];
                 for ($i = $start; $i <= $end; $i++) {
                     $opts[] = (string) $i;

@@ -50,11 +50,14 @@ final class CartController
 
         $result = (new CartService())->addProduct($product, $qty, $size, $color);
         if (!$result['ok']) {
-            return Response::json([
-                'status' => 'error',
-                'message' => $result['error'] ?? 'Không thể thêm sản phẩm vào giỏ.',
-                'total_items' => $result['total_items'],
-            ], 400);
+            return Response::json(
+                [
+                    'status' => 'error',
+                    'message' => $result['error'] ?? 'Không thể thêm sản phẩm vào giỏ.',
+                    'total_items' => $result['total_items'],
+                ],
+                400,
+            );
         }
 
         return Response::json([
@@ -82,7 +85,10 @@ final class CartController
 
             $res = $cartService->updateQuantity($itemKey, $delta, $liveStock);
             if (!$res['ok']) {
-                return Response::json(['status' => 'error', 'message' => $res['error'] ?? 'Không thể cập nhật số lượng.'], 400);
+                return Response::json(
+                    ['status' => 'error', 'message' => $res['error'] ?? 'Không thể cập nhật số lượng.'],
+                    400,
+                );
             }
         } elseif ($action === 'remove') {
             $cartService->remove($itemKey);
@@ -105,10 +111,13 @@ final class CartController
 
         $result = (new CartService())->setSelectedCartKeys($keys);
         if (!$result['ok']) {
-            return Response::json([
-                'status' => 'error',
-                'message' => $result['error'] ?? 'Vui lòng chọn ít nhất 1 sản phẩm.',
-            ], 400);
+            return Response::json(
+                [
+                    'status' => 'error',
+                    'message' => $result['error'] ?? 'Vui lòng chọn ít nhất 1 sản phẩm.',
+                ],
+                400,
+            );
         }
 
         return Response::json([
@@ -129,9 +138,10 @@ final class CartController
             $rawKeys = $request->input('selected_keys', null);
             if (is_string($rawKeys) && $rawKeys !== '') {
                 $decoded = json_decode($rawKeys, true);
-                $subtotal = is_array($decoded) && $decoded !== []
-                    ? $cartService->subtotalForKeys($decoded)
-                    : $cartService->totalAmount();
+                $subtotal =
+                    is_array($decoded) && $decoded !== []
+                        ? $cartService->subtotalForKeys($decoded)
+                        : $cartService->totalAmount();
             } elseif (is_array($rawKeys) && $rawKeys !== []) {
                 $subtotal = $cartService->subtotalForKeys($rawKeys);
             } else {
@@ -140,7 +150,10 @@ final class CartController
         }
 
         if ($subtotal <= 0) {
-            return Response::json(['status' => 'error', 'message' => 'Vui lòng chọn ít nhất 1 sản phẩm trước khi áp dụng mã.'], 400);
+            return Response::json(
+                ['status' => 'error', 'message' => 'Vui lòng chọn ít nhất 1 sản phẩm trước khi áp dụng mã.'],
+                400,
+            );
         }
 
         $result = (new CouponService())->validateForSubtotal($code, $subtotal);

@@ -51,7 +51,7 @@ final class UserRepository
         $total = (int) $countStmt->fetchColumn();
 
         $stmt = $this->pdo->prepare(
-            'SELECT * FROM users WHERE full_name LIKE ? OR email LIKE ? ORDER BY id DESC LIMIT ? OFFSET ?'
+            'SELECT * FROM users WHERE full_name LIKE ? OR email LIKE ? ORDER BY id DESC LIMIT ? OFFSET ?',
         );
         $stmt->bindValue(1, $like, PDO::PARAM_STR);
         $stmt->bindValue(2, $like, PDO::PARAM_STR);
@@ -72,26 +72,19 @@ final class UserRepository
         ?string $phone,
         ?string $address,
         string $role = 'user',
-        string $avatar = 'default-avatar.png'
+        string $avatar = 'default-avatar.png',
     ): int {
         $stmt = $this->pdo->prepare(
             'INSERT INTO users (full_name, email, password, phone, address, role, avatar)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
+             VALUES (?, ?, ?, ?, ?, ?, ?)',
         );
         $stmt->execute([$fullName, $email, $passwordHash, $phone, $address, $role, $avatar]);
         return (int) $this->pdo->lastInsertId();
     }
 
-    public function updateProfile(
-        int $id,
-        string $fullName,
-        ?string $phone,
-        ?string $address,
-        string $avatar
-    ): bool {
-        $stmt = $this->pdo->prepare(
-            'UPDATE users SET full_name = ?, phone = ?, address = ?, avatar = ? WHERE id = ?'
-        );
+    public function updateProfile(int $id, string $fullName, ?string $phone, ?string $address, string $avatar): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE users SET full_name = ?, phone = ?, address = ?, avatar = ? WHERE id = ?');
         return $stmt->execute([$fullName, $phone, $address, $avatar, $id]);
     }
 
@@ -101,19 +94,17 @@ final class UserRepository
         string $email,
         ?string $phone,
         string $role,
-        ?string $avatar = null
+        ?string $avatar = null,
     ): void {
         if ($avatar !== null) {
             $stmt = $this->pdo->prepare(
-                'UPDATE users SET full_name = ?, email = ?, phone = ?, role = ?, avatar = ? WHERE id = ?'
+                'UPDATE users SET full_name = ?, email = ?, phone = ?, role = ?, avatar = ? WHERE id = ?',
             );
             $stmt->execute([$fullName, $email, $phone, $role, $avatar, $id]);
             return;
         }
 
-        $stmt = $this->pdo->prepare(
-            'UPDATE users SET full_name = ?, email = ?, phone = ?, role = ? WHERE id = ?'
-        );
+        $stmt = $this->pdo->prepare('UPDATE users SET full_name = ?, email = ?, phone = ?, role = ? WHERE id = ?');
         $stmt->execute([$fullName, $email, $phone, $role, $id]);
     }
 

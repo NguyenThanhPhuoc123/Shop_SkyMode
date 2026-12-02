@@ -6,12 +6,7 @@ namespace App\Models;
 
 final class Category
 {
-    public function __construct(
-        public readonly int $id,
-        public readonly string $name,
-        public readonly string $slug
-    ) {
-    }
+    public function __construct(public readonly int $id, public readonly string $name, public readonly string $slug) {}
 
     /**
      * @param array<string, mixed> $row
@@ -21,7 +16,7 @@ final class Category
         return new self(
             id: (int) ($row['id'] ?? 0),
             name: (string) ($row['name'] ?? ''),
-            slug: (string) ($row['slug'] ?? '')
+            slug: (string) ($row['slug'] ?? ''),
         );
     }
 

@@ -19,9 +19,8 @@ final class Product
         public readonly ?string $mainImage,
         public readonly int $stockQuantity,
         public readonly ?string $createdAt = null,
-        public readonly ?string $categoryName = null
-    ) {
-    }
+        public readonly ?string $categoryName = null,
+    ) {}
 
     /**
      * @param array<string, mixed> $row
@@ -41,7 +40,7 @@ final class Product
             mainImage: isset($row['main_image']) ? (string) $row['main_image'] : null,
             stockQuantity: (int) ($row['stock_quantity'] ?? 0),
             createdAt: isset($row['created_at']) ? (string) $row['created_at'] : null,
-            categoryName: isset($row['cat_name']) ? (string) $row['cat_name'] : null
+            categoryName: isset($row['cat_name']) ? (string) $row['cat_name'] : null,
         );
     }
 

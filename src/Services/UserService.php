@@ -9,10 +9,8 @@ use App\Repositories\UserRepository;
 
 final class UserService
 {
-    public function __construct(
-        private ?UserRepository $users = null,
-        private ?UploadService $uploads = null
-    ) {
+    public function __construct(private ?UserRepository $users = null, private ?UploadService $uploads = null)
+    {
         $this->users = $users ?? new UserRepository();
         $this->uploads = $uploads ?? new UploadService();
     }
@@ -59,15 +57,7 @@ final class UserService
         }
 
         $hash = password_hash($password, PASSWORD_DEFAULT);
-        $this->users->create(
-            $fullName,
-            $email,
-            $hash,
-            $phone,
-            null,
-            $role,
-            $uploadedAvatar ?? 'default-avatar.png'
-        );
+        $this->users->create($fullName, $email, $hash, $phone, null, $role, $uploadedAvatar ?? 'default-avatar.png');
         Session::set('success', 'Thêm người dùng mới thành công!');
     }
 

@@ -16,9 +16,8 @@ final class Coupon
         public readonly int $usedCount,
         public readonly ?string $expiresAt,
         public readonly bool $isActive,
-        public readonly ?string $createdAt = null
-    ) {
-    }
+        public readonly ?string $createdAt = null,
+    ) {}
 
     /**
      * @param array<string, mixed> $row
@@ -35,7 +34,7 @@ final class Coupon
             usedCount: (int) ($row['used_count'] ?? 0),
             expiresAt: !empty($row['expires_at']) ? (string) $row['expires_at'] : null,
             isActive: (bool) ($row['is_active'] ?? true),
-            createdAt: isset($row['created_at']) ? (string) $row['created_at'] : null
+            createdAt: isset($row['created_at']) ? (string) $row['created_at'] : null,
         );
     }
 

@@ -26,7 +26,7 @@ final class ReviewRepository
              FROM reviews r
              JOIN users u ON r.user_id = u.id
              WHERE r.product_id = ?
-             ORDER BY r.created_at DESC'
+             ORDER BY r.created_at DESC',
         );
         $stmt->execute([$productId]);
         return $stmt->fetchAll();
@@ -39,7 +39,7 @@ final class ReviewRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT COALESCE(AVG(rating), 0) AS avg_rating, COUNT(*) AS total_reviews
-             FROM reviews WHERE product_id = ?'
+             FROM reviews WHERE product_id = ?',
         );
         $stmt->execute([$productId]);
         $row = $stmt->fetch();
@@ -56,7 +56,9 @@ final class ReviewRepository
      */
     public function summariesForProducts(array $productIds): array
     {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $productIds), static fn (int $id): bool => $id > 0)));
+        $ids = array_values(
+            array_unique(array_filter(array_map('intval', $productIds), static fn(int $id): bool => $id > 0)),
+        );
         if ($ids === []) {
             return [];
         }
@@ -66,7 +68,7 @@ final class ReviewRepository
             "SELECT product_id, COALESCE(AVG(rating), 0) AS avg_rating, COUNT(*) AS total_reviews
              FROM reviews
              WHERE product_id IN ({$placeholders})
-             GROUP BY product_id"
+             GROUP BY product_id",
         );
         $stmt->execute($ids);
 
@@ -87,7 +89,7 @@ final class ReviewRepository
              FROM orders o
              JOIN order_details od ON od.order_id = o.id
              WHERE o.user_id = ? AND od.product_id = ? AND o.status = 'completed'
-             LIMIT 1"
+             LIMIT 1",
         );
         $stmt->execute([$userId, $productId]);
         return $stmt->fetchColumn() !== false;
@@ -109,7 +111,7 @@ final class ReviewRepository
         $stmt = $this->pdo->prepare(
             'INSERT INTO reviews (product_id, user_id, rating, comment)
              VALUES (?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE rating = VALUES(rating), comment = VALUES(comment), created_at = CURRENT_TIMESTAMP'
+             ON DUPLICATE KEY UPDATE rating = VALUES(rating), comment = VALUES(comment), created_at = CURRENT_TIMESTAMP',
         );
         $stmt->execute([$productId, $userId, max(1, min(5, $rating)), trim($comment)]);
     }

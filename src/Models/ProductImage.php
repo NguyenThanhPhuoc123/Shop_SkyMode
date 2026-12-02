@@ -9,9 +9,8 @@ final class ProductImage
     public function __construct(
         public readonly int $id,
         public readonly int $productId,
-        public readonly string $imagePath
-    ) {
-    }
+        public readonly string $imagePath,
+    ) {}
 
     /**
      * @param array<string, mixed> $row
@@ -21,7 +20,7 @@ final class ProductImage
         return new self(
             id: (int) ($row['id'] ?? 0),
             productId: (int) ($row['product_id'] ?? 0),
-            imagePath: (string) ($row['image_path'] ?? '')
+            imagePath: (string) ($row['image_path'] ?? ''),
         );
     }
 

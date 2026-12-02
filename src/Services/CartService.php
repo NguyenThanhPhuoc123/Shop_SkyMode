@@ -84,9 +84,10 @@ final class CartService
             return [
                 'ok' => false,
                 'total_items' => $this->totalItems(),
-                'error' => $remaining > 0
-                    ? "Kho chỉ còn {$stock} sản phẩm (bạn có thể thêm tối đa {$remaining} nữa)."
-                    : "Bạn đã chọn tối đa số lượng tồn kho ({$stock}) của sản phẩm này.",
+                'error' =>
+                    $remaining > 0
+                        ? "Kho chỉ còn {$stock} sản phẩm (bạn có thể thêm tối đa {$remaining} nữa)."
+                        : "Bạn đã chọn tối đa số lượng tồn kho ({$stock}) của sản phẩm này.",
             ];
         }
 
@@ -264,12 +265,18 @@ final class CartService
 
         if ($mode === 'buy_now') {
             $extra = Session::get('checkout_extra_cart_keys', []);
-            return is_array($extra) ? array_values(array_filter(array_map('strval', $extra), static fn (string $k): bool => isset($cart[$k]))) : [];
+            return is_array($extra)
+                ? array_values(
+                    array_filter(array_map('strval', $extra), static fn(string $k): bool => isset($cart[$k])),
+                )
+                : [];
         }
 
         if ($mode === 'cart_selected') {
             $sel = Session::get('checkout_selected_keys', []);
-            return is_array($sel) ? array_values(array_filter(array_map('strval', $sel), static fn (string $k): bool => isset($cart[$k]))) : [];
+            return is_array($sel)
+                ? array_values(array_filter(array_map('strval', $sel), static fn(string $k): bool => isset($cart[$k])))
+                : [];
         }
 
         return array_keys($cart);
@@ -295,7 +302,14 @@ final class CartService
             $result = [];
             $item = $this->buyNowItem();
             if ($item !== null && $this->isBuyNowIncluded()) {
-                $key = (string) ($item['key'] ?? ('buy_now__' . self::makeKey((int) $item['product_id'], (string) ($item['size'] ?? ''), (string) ($item['color'] ?? ''))));
+                $key =
+                    (string) ($item['key'] ??
+                        'buy_now__' .
+                            self::makeKey(
+                                (int) $item['product_id'],
+                                (string) ($item['size'] ?? ''),
+                                (string) ($item['color'] ?? ''),
+                            ));
                 $result[$key] = $item;
             }
             foreach ($this->selectedCartKeysForCheckout() as $cartKey) {
@@ -407,7 +421,7 @@ final class CartService
 
         $maxStock = $liveStock ?? (int) $item['max_stock'];
         $otherQty = $this->quantityForProduct($cart, (int) $item['product_id']) - (int) $item['quantity'];
-        if ($delta > 0 && ($otherQty + $newQty) > $maxStock) {
+        if ($delta > 0 && $otherQty + $newQty > $maxStock) {
             return [
                 'ok' => false,
                 'error' => "Sản phẩm chỉ còn tối đa {$maxStock} sản phẩm trong kho.",

@@ -58,12 +58,15 @@ final class CartServiceTest
         $cart = new CartService();
         $cart->clear();
 
-        $res = $cart->addProduct([
-            'id' => 99,
-            'name' => 'Sản phẩm hết hàng',
-            'price' => 300000,
-            'stock_quantity' => 0,
-        ], 1);
+        $res = $cart->addProduct(
+            [
+                'id' => 99,
+                'name' => 'Sản phẩm hết hàng',
+                'price' => 300000,
+                'stock_quantity' => 0,
+            ],
+            1,
+        );
 
         $this->assertSame(false, $res['ok'], 'Out-of-stock product must be rejected');
     }
@@ -73,8 +76,24 @@ final class CartServiceTest
         $cart = new CartService();
         $cart->clear();
 
-        $prodA = ['id' => 1, 'name' => 'Áo A', 'price' => 200000, 'size' => 'M', 'color' => 'Trắng', 'main_image' => 'a.jpg', 'stock_quantity' => 10];
-        $prodB = ['id' => 2, 'name' => 'Áo B', 'price' => 350000, 'size' => 'L', 'color' => 'Xanh', 'main_image' => 'b.jpg', 'stock_quantity' => 5];
+        $prodA = [
+            'id' => 1,
+            'name' => 'Áo A',
+            'price' => 200000,
+            'size' => 'M',
+            'color' => 'Trắng',
+            'main_image' => 'a.jpg',
+            'stock_quantity' => 10,
+        ];
+        $prodB = [
+            'id' => 2,
+            'name' => 'Áo B',
+            'price' => 350000,
+            'size' => 'L',
+            'color' => 'Xanh',
+            'main_image' => 'b.jpg',
+            'stock_quantity' => 5,
+        ];
 
         $cart->addProduct($prodA, 1, 'M', 'Trắng');
         $buyNow = $cart->setBuyNowItem($prodB, 2, 'L', 'Xanh');
@@ -92,8 +111,24 @@ final class CartServiceTest
         $cart = new CartService();
         $cart->clear();
 
-        $prodA = ['id' => 1, 'name' => 'Áo A', 'price' => 200000, 'size' => 'M', 'color' => 'Trắng', 'main_image' => 'a.jpg', 'stock_quantity' => 10];
-        $prodB = ['id' => 2, 'name' => 'Áo B', 'price' => 350000, 'size' => 'L', 'color' => 'Xanh', 'main_image' => 'b.jpg', 'stock_quantity' => 5];
+        $prodA = [
+            'id' => 1,
+            'name' => 'Áo A',
+            'price' => 200000,
+            'size' => 'M',
+            'color' => 'Trắng',
+            'main_image' => 'a.jpg',
+            'stock_quantity' => 10,
+        ];
+        $prodB = [
+            'id' => 2,
+            'name' => 'Áo B',
+            'price' => 350000,
+            'size' => 'L',
+            'color' => 'Xanh',
+            'main_image' => 'b.jpg',
+            'stock_quantity' => 5,
+        ];
 
         $cart->addProduct($prodA, 1, 'M', 'Trắng');
         $cart->addProduct($prodB, 1, 'L', 'Xanh');
@@ -114,9 +149,33 @@ final class CartServiceTest
         $cart = new CartService();
         $cart->clear();
 
-        $prodA = ['id' => 1, 'name' => 'Áo A', 'price' => 200000, 'size' => 'M', 'color' => 'Trắng', 'main_image' => 'a.jpg', 'stock_quantity' => 10];
-        $prodB = ['id' => 2, 'name' => 'Áo B', 'price' => 350000, 'size' => 'L', 'color' => 'Xanh', 'main_image' => 'b.jpg', 'stock_quantity' => 5];
-        $prodC = ['id' => 3, 'name' => 'Áo C', 'price' => 500000, 'size' => 'S', 'color' => 'Đen', 'main_image' => 'c.jpg', 'stock_quantity' => 5];
+        $prodA = [
+            'id' => 1,
+            'name' => 'Áo A',
+            'price' => 200000,
+            'size' => 'M',
+            'color' => 'Trắng',
+            'main_image' => 'a.jpg',
+            'stock_quantity' => 10,
+        ];
+        $prodB = [
+            'id' => 2,
+            'name' => 'Áo B',
+            'price' => 350000,
+            'size' => 'L',
+            'color' => 'Xanh',
+            'main_image' => 'b.jpg',
+            'stock_quantity' => 5,
+        ];
+        $prodC = [
+            'id' => 3,
+            'name' => 'Áo C',
+            'price' => 500000,
+            'size' => 'S',
+            'color' => 'Đen',
+            'main_image' => 'c.jpg',
+            'stock_quantity' => 5,
+        ];
 
         $cart->addProduct($prodA, 1, 'M', 'Trắng');
         $cart->addProduct($prodB, 1, 'L', 'Xanh');
@@ -137,7 +196,9 @@ final class CartServiceTest
     private function assertSame(mixed $expected, mixed $actual, string $message): void
     {
         if ($expected !== $actual) {
-            throw new RuntimeException(sprintf('%s (expected %s, got %s)', $message, var_export($expected, true), var_export($actual, true)));
+            throw new RuntimeException(
+                sprintf('%s (expected %s, got %s)', $message, var_export($expected, true), var_export($actual, true)),
+            );
         }
     }
 }

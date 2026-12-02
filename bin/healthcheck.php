@@ -1,6 +1,5 @@
 #!/usr/bin/env php
 <?php
-
 declare(strict_types=1);
 
 use App\Core\Config;
@@ -48,4 +47,7 @@ try {
 }
 
 $apiKey = (string) Config::get('app.gemini.api_key', '');
-echo 'Gemini API Key      : ' . ($apiKey !== '' && $apiKey !== 'YOUR_GEMINI_API_KEY' ? 'CONFIGURED' : 'PLACEHOLDER (update .env)') . "\n";
+echo 'Gemini API Key      : ' .
+    ($apiKey !== '' && $apiKey !== 'YOUR_GEMINI_API_KEY' ? 'CONFIGURED' : 'PLACEHOLDER (update .env)') .
+    "\n";
+

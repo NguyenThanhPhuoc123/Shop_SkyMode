@@ -56,7 +56,10 @@ final class ProductController
         $endsAt = (string) $request->input('ends_at', '');
 
         FlashSaleService::saveConfig($enabled, $title, $endsAt);
-        Session::set('success', $enabled ? 'Đã lưu cài đặt & BẬT FLASH SALE!' : 'Đã lưu cài đặt (FLASH SALE đang tắt).');
+        Session::set(
+            'success',
+            $enabled ? 'Đã lưu cài đặt & BẬT FLASH SALE!' : 'Đã lưu cài đặt (FLASH SALE đang tắt).',
+        );
 
         return Response::redirect($request->url('/admin/products'));
     }
@@ -77,7 +80,7 @@ final class ProductController
                 'stock_quantity' => $request->input('stock_quantity', 0),
             ],
             $request->file('main_image'),
-            $request->file('demo_images')
+            $request->file('demo_images'),
         );
 
         return Response::redirect($request->url('/admin/products'));

@@ -51,9 +51,13 @@ final class Router
             $normalized = rtrim($normalized, '/');
         }
 
-        $regex = preg_replace_callback('/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/', static function (array $m): string {
-            return '(?P<' . $m[1] . '>[^/]+)';
-        }, $normalized);
+        $regex = preg_replace_callback(
+            '/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/',
+            static function (array $m): string {
+                return '(?P<' . $m[1] . '>[^/]+)';
+            },
+            $normalized,
+        );
 
         $this->routes[] = [
             'method' => strtoupper($method),
@@ -108,7 +112,7 @@ final class Router
                         return $middleware->handle($req, $next);
                     };
                 },
-                $coreHandler
+                $coreHandler,
             );
 
             return $pipeline($request);
@@ -124,6 +128,11 @@ final class Router
         if ($request->wantsJson()) {
             return Response::json(['error' => 'Không tìm thấy endpoint.'], 404);
         }
-        return Response::html('<h1>404 - Không tìm thấy trang</h1><p><a href="' . htmlspecialchars($request->url('/')) . '">Quay về trang chủ</a></p>', 404);
+        return Response::html(
+            '<h1>404 - Không tìm thấy trang</h1><p><a href="' .
+                htmlspecialchars($request->url('/')) .
+                '">Quay về trang chủ</a></p>',
+            404,
+        );
     }
 }

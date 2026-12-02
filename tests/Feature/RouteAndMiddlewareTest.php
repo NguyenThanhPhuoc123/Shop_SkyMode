@@ -26,7 +26,11 @@ final class RouteAndMiddlewareTest
 
         $adminRes = $router->dispatch(new Request('GET', '/admin', '/fashion_store_blue_test'));
         $this->assertSame(302, $adminRes->status(), 'Guest accessing /admin should be redirected');
-        $this->assertSame('/fashion_store_blue_test/login', $adminRes->headers()['Location'] ?? '', 'Should redirect to login');
+        $this->assertSame(
+            '/fashion_store_blue_test/login',
+            $adminRes->headers()['Location'] ?? '',
+            'Should redirect to login',
+        );
 
         $profileRes = $router->dispatch(new Request('GET', '/profile', ''));
         $this->assertSame(302, $profileRes->status(), 'Guest accessing /profile should be redirected');
@@ -37,10 +41,14 @@ final class RouteAndMiddlewareTest
         $wishlistRes = $router->dispatch(new Request('GET', '/wishlist', ''));
         $this->assertSame(302, $wishlistRes->status(), 'Guest accessing /wishlist should redirect to login');
 
-        $wishlistToggleRes = $router->dispatch(new Request('POST', '/api/wishlist/toggle', '', [], ['product_id' => 1]));
+        $wishlistToggleRes = $router->dispatch(
+            new Request('POST', '/api/wishlist/toggle', '', [], ['product_id' => 1]),
+        );
         $this->assertSame(401, $wishlistToggleRes->status(), 'Guest toggling wishlist should get 401 JSON');
 
-        $reviewRes = $router->dispatch(new Request('POST', '/api/reviews', '', [], ['product_id' => 1, 'rating' => 5, 'comment' => 'Good']));
+        $reviewRes = $router->dispatch(
+            new Request('POST', '/api/reviews', '', [], ['product_id' => 1, 'rating' => 5, 'comment' => 'Good']),
+        );
         $this->assertSame(401, $reviewRes->status(), 'Guest posting review should get 401 JSON');
 
         $adminCouponRes = $router->dispatch(new Request('GET', '/admin/coupons', ''));
@@ -70,7 +78,9 @@ final class RouteAndMiddlewareTest
         $loginRes = $router->dispatch(new Request('GET', '/login', ''));
         $this->assertSame(200, $loginRes->status(), 'Login page should return 200');
 
-        $chatBadRes = $router->dispatch(new Request('POST', '/api/chat', '', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{}'));
+        $chatBadRes = $router->dispatch(
+            new Request('POST', '/api/chat', '', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{}'),
+        );
         $this->assertSame(400, $chatBadRes->status(), 'Empty chat message should return 400');
     }
 
@@ -102,7 +112,9 @@ final class RouteAndMiddlewareTest
     private function assertSame(mixed $expected, mixed $actual, string $message): void
     {
         if ($expected !== $actual) {
-            throw new RuntimeException(sprintf('%s (expected %s, got %s)', $message, var_export($expected, true), var_export($actual, true)));
+            throw new RuntimeException(
+                sprintf('%s (expected %s, got %s)', $message, var_export($expected, true), var_export($actual, true)),
+            );
         }
     }
 }

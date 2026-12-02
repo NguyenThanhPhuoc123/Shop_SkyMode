@@ -17,7 +17,7 @@ final class OrderService
         private ?ProductRepository $products = null,
         private ?CategoryRepository $categories = null,
         private ?UserRepository $users = null,
-        private ?CartService $cart = null
+        private ?CartService $cart = null,
     ) {
         $this->orders = $orders ?? new OrderRepository();
         $this->products = $products ?? new ProductRepository();
@@ -35,7 +35,7 @@ final class OrderService
         string $phone,
         string $address,
         string $note,
-        string $paymentMethod = 'cod'
+        string $paymentMethod = 'cod',
     ): array {
         $items = $this->cart->checkoutItems();
         if ($items === []) {
@@ -59,7 +59,7 @@ final class OrderService
                 $items,
                 $couponEval['code'],
                 $couponEval['discount'],
-                $safeMethod
+                $safeMethod,
             );
             $this->cart->completeCheckout();
 
@@ -116,7 +116,7 @@ final class OrderService
      */
     public function adminOrders(?string $statusFilter, int $page, int $limit = 8): array
     {
-        $safeStatus = ($statusFilter !== null && in_array($statusFilter, Order::STATUSES, true)) ? $statusFilter : '';
+        $safeStatus = $statusFilter !== null && in_array($statusFilter, Order::STATUSES, true) ? $statusFilter : '';
         $safePage = max(1, $page);
         $offset = ($safePage - 1) * $limit;
         $result = $this->orders->adminPaginate($safeStatus !== '' ? $safeStatus : null, $limit, $offset);

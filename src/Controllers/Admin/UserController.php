@@ -33,7 +33,7 @@ final class UserController
                 'role' => $request->input('role', 'user'),
                 'password' => $request->input('password', ''),
             ],
-            $request->file('avatar')
+            $request->file('avatar'),
         );
 
         return Response::redirect($request->url('/admin/users'));

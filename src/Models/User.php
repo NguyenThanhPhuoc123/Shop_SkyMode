@@ -15,9 +15,8 @@ final class User
         public readonly ?string $address,
         public readonly string $avatar,
         public readonly string $role,
-        public readonly ?string $createdAt = null
-    ) {
-    }
+        public readonly ?string $createdAt = null,
+    ) {}
 
     /**
      * @param array<string, mixed> $row
@@ -33,7 +32,7 @@ final class User
             address: isset($row['address']) ? (string) $row['address'] : null,
             avatar: (string) ($row['avatar'] ?? 'default-avatar.png'),
             role: (string) ($row['role'] ?? 'user'),
-            createdAt: isset($row['created_at']) ? (string) $row['created_at'] : null
+            createdAt: isset($row['created_at']) ? (string) $row['created_at'] : null,
         );
     }
 

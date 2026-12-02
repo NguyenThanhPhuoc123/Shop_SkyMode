@@ -32,7 +32,9 @@ final class ProductRepository
      */
     public function onSale(int $limit = 8): array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM products WHERE discount_percent > 0 ORDER BY discount_percent DESC, id DESC LIMIT ?');
+        $stmt = $this->pdo->prepare(
+            'SELECT * FROM products WHERE discount_percent > 0 ORDER BY discount_percent DESC, id DESC LIMIT ?',
+        );
         $stmt->bindValue(1, $limit, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();
@@ -45,7 +47,9 @@ final class ProductRepository
 
     public function countOnSale(): int
     {
-        return (int) $this->pdo->query('SELECT COUNT(*) FROM products WHERE COALESCE(discount_percent, 0) > 0')->fetchColumn();
+        return (int) $this->pdo
+            ->query('SELECT COUNT(*) FROM products WHERE COALESCE(discount_percent, 0) > 0')
+            ->fetchColumn();
     }
 
     /**
@@ -54,7 +58,9 @@ final class ProductRepository
     public function priceRange(?int $categoryId = null): array
     {
         if ($categoryId !== null) {
-            $stmt = $this->pdo->prepare('SELECT MIN(price) AS min_p, MAX(price) AS max_p FROM products WHERE category_id = ?');
+            $stmt = $this->pdo->prepare(
+                'SELECT MIN(price) AS min_p, MAX(price) AS max_p FROM products WHERE category_id = ?',
+            );
             $stmt->execute([$categoryId]);
             $row = $stmt->fetch();
         } else {
@@ -79,7 +85,7 @@ final class ProductRepository
         int $offset,
         ?string $gender = null,
         bool $onlyOnSale = false,
-        bool $flashSaleActive = true
+        bool $flashSaleActive = true,
     ): array {
         $effectiveExpr = $flashSaleActive
             ? 'ROUND(p.price * (100 - COALESCE(p.discount_percent, 0)) / 100)'
@@ -103,17 +109,20 @@ final class ProductRepository
             $params[] = '%' . $search . '%';
         }
 
-        $countSql = 'SELECT COUNT(*)
+        $countSql =
+            'SELECT COUNT(*)
                      FROM products p
                      LEFT JOIN categories c ON p.category_id = c.id' . $where;
         $countStmt = $this->pdo->prepare($countSql);
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
 
-        $sql = 'SELECT p.*, c.name AS cat_name, c.gender AS cat_gender
+        $sql =
+            'SELECT p.*, c.name AS cat_name, c.gender AS cat_gender
                 FROM products p
                 LEFT JOIN categories c ON p.category_id = c.id' .
-                $where . ' ORDER BY p.id DESC LIMIT ? OFFSET ?';
+            $where .
+            ' ORDER BY p.id DESC LIMIT ? OFFSET ?';
         $stmt = $this->pdo->prepare($sql);
 
         $index = 1;
@@ -180,7 +189,7 @@ final class ProductRepository
              FROM products p
              LEFT JOIN categories c ON p.category_id = c.id
              WHERE p.slug = ?
-             LIMIT 1'
+             LIMIT 1',
         );
         $stmt->execute([$slug]);
         $row = $stmt->fetch();
@@ -204,7 +213,7 @@ final class ProductRepository
     {
         $stmt = $this->pdo->prepare(
             'INSERT INTO products (category_id, name, slug, price, discount_percent, size, color, description, main_image, stock_quantity)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         );
         $stmt->execute([
             $data['category_id'],
@@ -231,7 +240,7 @@ final class ProductRepository
             $stmt = $this->pdo->prepare(
                 'UPDATE products
                  SET category_id = ?, name = ?, slug = ?, price = ?, discount_percent = ?, size = ?, color = ?, description = ?, main_image = ?, stock_quantity = ?
-                 WHERE id = ?'
+                 WHERE id = ?',
             );
             $stmt->execute([
                 $data['category_id'],
@@ -252,7 +261,7 @@ final class ProductRepository
         $stmt = $this->pdo->prepare(
             'UPDATE products
              SET category_id = ?, name = ?, slug = ?, price = ?, discount_percent = ?, size = ?, color = ?, description = ?, stock_quantity = ?
-             WHERE id = ?'
+             WHERE id = ?',
         );
         $stmt->execute([
             $data['category_id'],
@@ -297,7 +306,7 @@ final class ProductRepository
              LEFT JOIN order_details od ON od.product_id = p.id
              GROUP BY p.id
              ORDER BY sold DESC, p.id DESC
-             LIMIT ?'
+             LIMIT ?',
         );
         $stmt->bindValue(1, $limit, PDO::PARAM_INT);
         $stmt->execute();

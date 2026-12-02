@@ -54,16 +54,21 @@ try {
     ]);
 
     if ($request->wantsJson()) {
-        Response::json([
-            'error' => Config::get('app.debug', false)
-                ? $e->getMessage()
-                : 'Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.',
-        ], 500)->send();
-        exit;
+        Response::json(
+            [
+                'error' => Config::get('app.debug', false)
+                    ? $e->getMessage()
+                    : 'Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.',
+            ],
+            500,
+        )->send();
+        exit();
     }
 
     $message = Config::get('app.debug', false)
-        ? '<h3>Application Error</h3><pre>' . htmlspecialchars($e->getMessage() . "\n" . $e->getTraceAsString()) . '</pre>'
+        ? '<h3>Application Error</h3><pre>' .
+            htmlspecialchars($e->getMessage() . "\n" . $e->getTraceAsString()) .
+            '</pre>'
         : '<h1>500 - Lỗi hệ thống</h1><p>Vui lòng thử lại sau.</p>';
 
     Response::html($message, 500)->send();

@@ -17,7 +17,9 @@
   font-size: 22px;
   cursor: pointer;
   box-shadow: 0 8px 20px rgba(7, 95, 184, 0.35);
-  transition: transform 0.2s ease, background-color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .chat-button:hover {
@@ -43,7 +45,12 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
 }
 
 .chat-box.hidden {

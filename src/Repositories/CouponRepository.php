@@ -69,7 +69,7 @@ final class CouponRepository
     {
         $stmt = $this->pdo->prepare(
             'INSERT INTO coupons (code, discount_type, discount_value, min_order_amount, max_uses, expires_at, is_active)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
+             VALUES (?, ?, ?, ?, ?, ?, ?)',
         );
         $stmt->execute([
             strtoupper(trim((string) $data['code'])),
@@ -91,7 +91,7 @@ final class CouponRepository
         $stmt = $this->pdo->prepare(
             'UPDATE coupons
              SET code = ?, discount_type = ?, discount_value = ?, min_order_amount = ?, max_uses = ?, expires_at = ?, is_active = ?
-             WHERE id = ?'
+             WHERE id = ?',
         );
         $stmt->execute([
             strtoupper(trim((string) $data['code'])),

@@ -95,16 +95,16 @@ final class ChatService
 
         return [
             'systemInstruction' => [
-                'parts' => [[
-                    'text' => $systemPrompt,
-                ]],
+                'parts' => [
+                    [
+                        'text' => $systemPrompt,
+                    ],
+                ],
             ],
             'contents' => [
                 [
                     'role' => 'user',
-                    'parts' => [
-                        ['text' => $message],
-                    ],
+                    'parts' => [['text' => $message]],
                 ],
             ],
             'generationConfig' => $generationConfig,
@@ -220,10 +220,7 @@ final class ChatService
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE),
-            CURLOPT_HTTPHEADER => [
-                'Content-Type: application/json',
-                'x-goog-api-key: ' . $apiKey,
-            ],
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: ' . $apiKey],
             CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
             CURLOPT_CONNECTTIMEOUT => 4,
             CURLOPT_TIMEOUT => 10,
@@ -324,10 +321,11 @@ final class ChatService
      */
     private function buildSystemPrompt(array $catalog): string
     {
-        $prompt = "Bạn là trợ lý tư vấn khách hàng của cửa hàng thời trang SkyMode (địa chỉ: 117 Tân Hải, TP.HCM; hotline: 0971186973; hỗ trợ giao hàng nhanh, đổi trả linh hoạt, thanh toán COD/chuyển khoản/ví điện tử). Hãy trả lời bằng tiếng Việt, thân thiện, ngắn gọn (2-4 câu). Chỉ cung cấp thông tin sản phẩm, giá cả và chính sách dựa trên dữ liệu cửa hàng bên dưới, không tự bịa thêm.";
+        $prompt =
+            'Bạn là trợ lý tư vấn khách hàng của cửa hàng thời trang SkyMode (địa chỉ: 117 Tân Hải, TP.HCM; hotline: 0971186973; hỗ trợ giao hàng nhanh, đổi trả linh hoạt, thanh toán COD/chuyển khoản/ví điện tử). Hãy trả lời bằng tiếng Việt, thân thiện, ngắn gọn (2-4 câu). Chỉ cung cấp thông tin sản phẩm, giá cả và chính sách dựa trên dữ liệu cửa hàng bên dưới, không tự bịa thêm.';
 
         if (!empty($catalog['categories'])) {
-            $catNames = array_map(static fn (array $c): string => (string) ($c['name'] ?? ''), $catalog['categories']);
+            $catNames = array_map(static fn(array $c): string => (string) ($c['name'] ?? ''), $catalog['categories']);
             $prompt .= "\nDanh mục hiện có: " . implode(', ', array_filter($catNames)) . '.';
         }
 
@@ -336,15 +334,21 @@ final class ChatService
             foreach ($catalog['products'] as $p) {
                 $disc = ProductService::activeDiscountPercent($p);
                 $salePrice = ProductService::effectivePrice($p);
-                $priceTxt = $disc > 0
-                    ? sprintf('%sđ (giảm %d%% từ %sđ)', number_format($salePrice), $disc, number_format((float) ($p['price'] ?? 0)))
-                    : number_format((float) ($p['price'] ?? 0)) . 'đ';
+                $priceTxt =
+                    $disc > 0
+                        ? sprintf(
+                            '%sđ (giảm %d%% từ %sđ)',
+                            number_format($salePrice),
+                            $disc,
+                            number_format((float) ($p['price'] ?? 0)),
+                        )
+                        : number_format((float) ($p['price'] ?? 0)) . 'đ';
                 $lines[] = sprintf(
                     '- %s | Giá: %s | Size: %s | Màu: %s',
                     (string) ($p['name'] ?? ''),
                     $priceTxt,
                     (string) ($p['size'] ?? 'Liên hệ'),
-                    (string) ($p['color'] ?? 'Đa dạng')
+                    (string) ($p['color'] ?? 'Đa dạng'),
                 );
             }
             $prompt .= "\nDanh sách sản phẩm hiện có:\n" . implode("\n", $lines);
@@ -363,13 +367,17 @@ final class ChatService
 
         foreach ($catalog['products'] as $p) {
             $haystack = mb_strtolower(
-                (string) ($p['name'] ?? '') . ' ' . (string) ($p['color'] ?? '') . ' ' . (string) ($p['description'] ?? ''),
-                'UTF-8'
+                (string) ($p['name'] ?? '') .
+                    ' ' .
+                    (string) ($p['color'] ?? '') .
+                    ' ' .
+                    (string) ($p['description'] ?? ''),
+                'UTF-8',
             );
 
             $keywords = array_filter(
                 preg_split('/\s+/u', $lower) ?: [],
-                static fn (string $w): bool => mb_strlen($w, 'UTF-8') >= 2
+                static fn(string $w): bool => mb_strlen($w, 'UTF-8') >= 2,
             );
 
             $score = 0;
@@ -384,7 +392,7 @@ final class ChatService
             }
         }
 
-        usort($matchedProducts, static fn (array $a, array $b): int => $b['score'] <=> $a['score']);
+        usort($matchedProducts, static fn(array $a, array $b): int => $b['score'] <=> $a['score']);
 
         if ($matchedProducts !== []) {
             $top = array_slice($matchedProducts, 0, 3);
@@ -395,17 +403,20 @@ final class ChatService
                     (string) ($p['name'] ?? ''),
                     number_format((float) ($p['price'] ?? 0)),
                     (string) ($p['size'] ?? 'chuẩn'),
-                    (string) ($p['color'] ?? 'đa dạng')
+                    (string) ($p['color'] ?? 'đa dạng'),
                 );
             }, $top);
 
-            return "Hiện máy chủ AI đang hơi quá tải, mình tra nhanh các mẫu phù hợp tại SkyMode cho bạn:\n"
-                . implode("\n", $lines)
-                . "\nBạn có thể bấm vào mục Sản phẩm để xem ảnh chi tiết và đặt hàng ngay nhé!";
+            return "Hiện máy chủ AI đang hơi quá tải, mình tra nhanh các mẫu phù hợp tại SkyMode cho bạn:\n" .
+                implode("\n", $lines) .
+                "\nBạn có thể bấm vào mục Sản phẩm để xem ảnh chi tiết và đặt hàng ngay nhé!";
         }
 
         $catNames = !empty($catalog['categories'])
-            ? implode(', ', array_map(static fn (array $c): string => (string) ($c['name'] ?? ''), $catalog['categories']))
+            ? implode(
+                ', ',
+                array_map(static fn(array $c): string => (string) ($c['name'] ?? ''), $catalog['categories']),
+            )
             : 'Áo nữ, Váy đầm, Quần jeans, Áo khoác, Giày dép, Túi xách, Phụ kiện';
 
         return "Hiện máy chủ Gemini đang phản hồi chậm tạm thời. Bạn có thể tham khảo các danh mục của SkyMode gồm: {$catNames}, hoặc liên hệ hotline 0971186973 để được tư vấn nhanh nhất nhé!";

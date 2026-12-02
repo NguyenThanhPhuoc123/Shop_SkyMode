@@ -45,19 +45,37 @@ final class SchemaBootstrapper
 
         // 2. Bổ sung cột mã giảm giá & phương thức thanh toán cho orders
         self::addColumnIfMissing($pdo, 'orders', 'coupon_code', 'VARCHAR(50) NULL AFTER `total_amount`');
-        self::addColumnIfMissing($pdo, 'orders', 'discount_amount', 'DECIMAL(15,2) NOT NULL DEFAULT 0.00 AFTER `coupon_code`');
-        self::addColumnIfMissing($pdo, 'orders', 'payment_method', "VARCHAR(50) NOT NULL DEFAULT 'cod' AFTER `discount_amount`");
+        self::addColumnIfMissing(
+            $pdo,
+            'orders',
+            'discount_amount',
+            'DECIMAL(15,2) NOT NULL DEFAULT 0.00 AFTER `coupon_code`',
+        );
+        self::addColumnIfMissing(
+            $pdo,
+            'orders',
+            'payment_method',
+            "VARCHAR(50) NOT NULL DEFAULT 'cod' AFTER `discount_amount`",
+        );
 
         // 2b. Bổ sung cột phân loại giới tính (nam / nu / unisex) cho categories
         if (!self::hasColumn($pdo, 'categories', 'gender')) {
-            $pdo->exec("ALTER TABLE `categories` ADD COLUMN `gender` ENUM('nam','nu','unisex') NOT NULL DEFAULT 'unisex' AFTER `slug`");
-            $pdo->exec("UPDATE `categories` SET `gender` = 'nam' WHERE LOWER(`name`) LIKE '%nam%' OR LOWER(`slug`) LIKE '%-nam%' OR LOWER(`slug`) LIKE 'nam-%'");
-            $pdo->exec("UPDATE `categories` SET `gender` = 'nu' WHERE LOWER(`name`) LIKE '%nữ%' OR LOWER(`name`) LIKE '%váy%' OR LOWER(`name`) LIKE '%đầm%' OR LOWER(`slug`) LIKE '%-nu%' OR LOWER(`slug`) LIKE '%vay%' OR LOWER(`slug`) LIKE '%dam%'");
+            $pdo->exec(
+                "ALTER TABLE `categories` ADD COLUMN `gender` ENUM('nam','nu','unisex') NOT NULL DEFAULT 'unisex' AFTER `slug`",
+            );
+            $pdo->exec(
+                "UPDATE `categories` SET `gender` = 'nam' WHERE LOWER(`name`) LIKE '%nam%' OR LOWER(`slug`) LIKE '%-nam%' OR LOWER(`slug`) LIKE 'nam-%'",
+            );
+            $pdo->exec(
+                "UPDATE `categories` SET `gender` = 'nu' WHERE LOWER(`name`) LIKE '%nữ%' OR LOWER(`name`) LIKE '%váy%' OR LOWER(`name`) LIKE '%đầm%' OR LOWER(`slug`) LIKE '%-nu%' OR LOWER(`slug`) LIKE '%vay%' OR LOWER(`slug`) LIKE '%dam%'",
+            );
         }
 
         // 2c. Bổ sung cột giảm giá theo % cho products (0-90%) + seed mẫu cho một vài sản phẩm mới nhất để hiển thị Flash Sale ngay
         if (!self::hasColumn($pdo, 'products', 'discount_percent')) {
-            $pdo->exec('ALTER TABLE `products` ADD COLUMN `discount_percent` TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER `price`');
+            $pdo->exec(
+                'ALTER TABLE `products` ADD COLUMN `discount_percent` TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER `price`',
+            );
             $latestIds = $pdo->query('SELECT id FROM `products` ORDER BY id DESC LIMIT 4')->fetchAll(PDO::FETCH_COLUMN);
             $presetDiscounts = [20, 30, 15, 25];
             $upd = $pdo->prepare('UPDATE `products` SET `discount_percent` = ? WHERE `id` = ?');
@@ -122,7 +140,7 @@ final class SchemaBootstrapper
         if ($countCoupons === 0) {
             $stmt = $pdo->prepare(
                 'INSERT IGNORE INTO `coupons` (`code`, `discount_type`, `discount_value`, `min_order_amount`, `max_uses`, `expires_at`, `is_active`)
-                 VALUES (?, ?, ?, ?, ?, ?, 1)'
+                 VALUES (?, ?, ?, ?, ?, ?, 1)',
             );
             $stmt->execute(['SKYMODE10', 'percent', 10, 300000, 100, '2027-12-31 23:59:59']);
             $stmt->execute(['GIAM50K', 'fixed', 50000, 500000, 100, '2027-12-31 23:59:59']);
@@ -133,7 +151,7 @@ final class SchemaBootstrapper
     {
         $stmt = $pdo->prepare(
             'SELECT COUNT(*) FROM information_schema.COLUMNS
-             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?'
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
         );
         $stmt->execute([$table, $column]);
         return (int) $stmt->fetchColumn() > 0;

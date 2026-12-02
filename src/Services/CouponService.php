@@ -135,7 +135,8 @@ final class CouponService
         $maxUsesRaw = trim((string) ($input['max_uses'] ?? ''));
         $maxUses = $maxUsesRaw !== '' ? max(1, (int) $maxUsesRaw) : null;
         $expiresRaw = trim((string) ($input['expires_at'] ?? ''));
-        $expiresAt = $expiresRaw !== '' ? str_replace('T', ' ', $expiresRaw) . (strlen($expiresRaw) === 16 ? ':00' : '') : null;
+        $expiresAt =
+            $expiresRaw !== '' ? str_replace('T', ' ', $expiresRaw) . (strlen($expiresRaw) === 16 ? ':00' : '') : null;
         $isActive = !empty($input['is_active']) ? 1 : 0;
 
         $data = [

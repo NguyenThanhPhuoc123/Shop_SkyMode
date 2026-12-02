@@ -13,9 +13,8 @@ final class Response
         private string $body = '',
         private int $status = 200,
         private array $headers = [],
-        private ?string $filePath = null
-    ) {
-    }
+        private ?string $filePath = null,
+    ) {}
 
     public static function html(string $content, int $status = 200): self
     {
@@ -44,11 +43,16 @@ final class Response
 
     public static function file(string $filePath, string $mimeType): self
     {
-        return new self('', 200, [
-            'Content-Type' => $mimeType,
-            'Content-Length' => (string) filesize($filePath),
-            'Cache-Control' => 'public, max-age=86400',
-        ], $filePath);
+        return new self(
+            '',
+            200,
+            [
+                'Content-Type' => $mimeType,
+                'Content-Length' => (string) filesize($filePath),
+                'Cache-Control' => 'public, max-age=86400',
+            ],
+            $filePath,
+        );
     }
 
     public function status(): int

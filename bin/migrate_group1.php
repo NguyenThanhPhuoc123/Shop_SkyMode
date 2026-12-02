@@ -1,6 +1,5 @@
 #!/usr/bin/env php
 <?php
-
 declare(strict_types=1);
 
 use App\Core\Config;
@@ -23,3 +22,4 @@ try {
     fwrite(STDERR, 'Migration failed: ' . $e->getMessage() . "\n");
     exit(1);
 }
+

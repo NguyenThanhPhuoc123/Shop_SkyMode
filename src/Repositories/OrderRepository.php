@@ -30,7 +30,7 @@ final class OrderRepository
         array $cartItems,
         ?string $couponCode = null,
         float $discountAmount = 0.0,
-        string $paymentMethod = 'cod'
+        string $paymentMethod = 'cod',
     ): int {
         $this->pdo->beginTransaction();
 
@@ -53,12 +53,14 @@ final class OrderRepository
                 }
                 $available = (int) ($prod['stock_quantity'] ?? 0);
                 if ($available < $neededQty) {
-                    throw new \RuntimeException(sprintf(
-                        'Sản phẩm "%s" chỉ còn %d sản phẩm trong kho (bạn đang chọn %d).',
-                        (string) $prod['name'],
-                        $available,
-                        $neededQty
-                    ));
+                    throw new \RuntimeException(
+                        sprintf(
+                            'Sản phẩm "%s" chỉ còn %d sản phẩm trong kho (bạn đang chọn %d).',
+                            (string) $prod['name'],
+                            $available,
+                            $neededQty,
+                        ),
+                    );
                 }
                 $deductStmt->execute([$neededQty, $pid]);
             }
@@ -66,15 +68,25 @@ final class OrderRepository
             // 2. Tạo đơn hàng
             $stmt = $this->pdo->prepare(
                 'INSERT INTO orders (user_id, total_amount, coupon_code, discount_amount, payment_method, full_name, phone, address, note)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
             );
-            $stmt->execute([$userId, $totalAmount, $couponCode, $discountAmount, $paymentMethod, $fullName, $phone, $address, $note]);
+            $stmt->execute([
+                $userId,
+                $totalAmount,
+                $couponCode,
+                $discountAmount,
+                $paymentMethod,
+                $fullName,
+                $phone,
+                $address,
+                $note,
+            ]);
             $orderId = (int) $this->pdo->lastInsertId();
 
             // 3. Lưu chi tiết đơn hàng kèm size & màu đã chọn
             $detailStmt = $this->pdo->prepare(
                 'INSERT INTO order_details (order_id, product_id, selected_size, selected_color, quantity, price)
-                 VALUES (?, ?, ?, ?, ?, ?)'
+                 VALUES (?, ?, ?, ?, ?, ?)',
             );
             foreach ($cartItems as $item) {
                 $detailStmt->execute([
@@ -89,7 +101,9 @@ final class OrderRepository
 
             // 4. Tăng lượt sử dụng coupon nếu có
             if ($couponCode !== null && $couponCode !== '') {
-                $couponStmt = $this->pdo->prepare('UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = UPPER(?)');
+                $couponStmt = $this->pdo->prepare(
+                    'UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = UPPER(?)',
+                );
                 $couponStmt->execute([$couponCode]);
             }
 
@@ -112,9 +126,7 @@ final class OrderRepository
         $countStmt->execute([$userId]);
         $total = (int) $countStmt->fetchColumn();
 
-        $stmt = $this->pdo->prepare(
-            'SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?'
-        );
+        $stmt = $this->pdo->prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?');
         $stmt->bindValue(1, $userId, PDO::PARAM_INT);
         $stmt->bindValue(2, $limit, PDO::PARAM_INT);
         $stmt->bindValue(3, $offset, PDO::PARAM_INT);
@@ -143,10 +155,12 @@ final class OrderRepository
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
 
-        $sql = 'SELECT o.*, u.full_name AS customer_name, u.avatar AS customer_avatar
+        $sql =
+            'SELECT o.*, u.full_name AS customer_name, u.avatar AS customer_avatar
                 FROM orders o
                 LEFT JOIN users u ON o.user_id = u.id' .
-                $where . ' ORDER BY o.created_at DESC LIMIT ? OFFSET ?';
+            $where .
+            ' ORDER BY o.created_at DESC LIMIT ? OFFSET ?';
         $stmt = $this->pdo->prepare($sql);
 
         $index = 1;
@@ -184,7 +198,7 @@ final class OrderRepository
              FROM orders o
              LEFT JOIN users u ON o.user_id = u.id
              WHERE o.id = ?
-             LIMIT 1'
+             LIMIT 1',
         );
         $stmt->execute([$id]);
         $row = $stmt->fetch();
@@ -200,7 +214,7 @@ final class OrderRepository
             'SELECT od.*, p.name, p.main_image AS image
              FROM order_details od
              JOIN products p ON od.product_id = p.id
-             WHERE od.order_id = ?'
+             WHERE od.order_id = ?',
         );
         $stmt->execute([$orderId]);
         return $stmt->fetchAll();
@@ -211,7 +225,7 @@ final class OrderRepository
         $this->pdo->beginTransaction();
         try {
             $stmt = $this->pdo->prepare(
-                "UPDATE orders SET status = 'cancelled' WHERE id = ? AND status = 'pending' AND user_id = ?"
+                "UPDATE orders SET status = 'cancelled' WHERE id = ? AND status = 'pending' AND user_id = ?",
             );
             $stmt->execute([$orderId, $userId]);
 
@@ -270,7 +284,9 @@ final class OrderRepository
     private function deductStockForOrder(int $orderId): void
     {
         $details = $this->getDetails($orderId);
-        $stmt = $this->pdo->prepare('UPDATE products SET stock_quantity = GREATEST(0, stock_quantity - ?) WHERE id = ?');
+        $stmt = $this->pdo->prepare(
+            'UPDATE products SET stock_quantity = GREATEST(0, stock_quantity - ?) WHERE id = ?',
+        );
         foreach ($details as $d) {
             $stmt->execute([(int) $d['quantity'], (int) $d['product_id']]);
         }
@@ -278,7 +294,10 @@ final class OrderRepository
 
     public function completedRevenueTotal(): float
     {
-        return (float) ($this->pdo->query("SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE status = 'completed'")->fetchColumn() ?: 0);
+        return (float) ($this->pdo
+            ->query("SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE status = 'completed'")
+            ->fetchColumn() ?:
+        0);
     }
 
     public function countPending(): int

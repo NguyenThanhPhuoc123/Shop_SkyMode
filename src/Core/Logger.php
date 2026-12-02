@@ -34,7 +34,8 @@ final class Logger
 
         $logFile = $logDir . '/app.log';
         $timestamp = date('Y-m-d H:i:s');
-        $contextJson = $context !== [] ? ' ' . json_encode($context, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
+        $contextJson =
+            $context !== [] ? ' ' . json_encode($context, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
         $line = sprintf("[%s] %s: %s%s\n", $timestamp, $level, $message, $contextJson);
 
         @file_put_contents($logFile, $line, FILE_APPEND | LOCK_EX);

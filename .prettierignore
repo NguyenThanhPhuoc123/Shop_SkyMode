@@ -1,0 +1,11 @@
+node_modules/
+vendor/
+storage/
+.git/
+*.lock
+package-lock.json
+composer.json
+composer.lock
+*.sql
+*.htaccess
+src/Views/

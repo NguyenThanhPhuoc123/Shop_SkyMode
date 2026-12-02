@@ -26,7 +26,7 @@ final class AuthController
     {
         $result = (new AuthService())->attemptLogin(
             (string) $request->input('email', ''),
-            (string) $request->input('password', '')
+            (string) $request->input('password', ''),
         );
 
         if ($result['ok']) {
@@ -54,7 +54,7 @@ final class AuthController
             (string) $request->input('email', ''),
             (string) $request->input('password', ''),
             (string) $request->input('phone', ''),
-            (string) $request->input('address', '')
+            (string) $request->input('address', ''),
         );
 
         return View::render('auth/register', $request, [
@@ -82,7 +82,7 @@ final class AuthController
             (string) $request->input('full_name', ''),
             (string) $request->input('phone', ''),
             (string) $request->input('address', ''),
-            $request->file('avatar')
+            $request->file('avatar'),
         );
 
         return View::render('auth/profile', $request, [

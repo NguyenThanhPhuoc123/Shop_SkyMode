@@ -10,10 +10,8 @@ use App\Repositories\UserRepository;
 
 final class AuthService
 {
-    public function __construct(
-        private ?UserRepository $users = null,
-        private ?UploadService $uploads = null
-    ) {
+    public function __construct(private ?UserRepository $users = null, private ?UploadService $uploads = null)
+    {
         $this->users = $users ?? new UserRepository();
         $this->uploads = $uploads ?? new UploadService();
     }

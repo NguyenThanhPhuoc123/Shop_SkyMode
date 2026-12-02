@@ -1,0 +1,20 @@
+{
+  "name": "shop-skymode",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SkyMode Fashion E-Commerce frontend tooling (ESLint + Prettier)",
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@prettier/plugin-php": "^0.26.0",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1"
+  }
+}

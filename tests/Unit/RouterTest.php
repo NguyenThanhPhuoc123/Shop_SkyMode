@@ -28,7 +28,7 @@ final class RouterTest
     public function testMethodNotAllowedAndNotFound(): void
     {
         $router = new Router();
-        $router->post('/api/chat', static fn (): Response => Response::json(['ok' => true]));
+        $router->post('/api/chat', static fn(): Response => Response::json(['ok' => true]));
 
         $res405 = $router->dispatch(new Request('GET', '/api/chat', ''));
         $this->assertSame(405, $res405->status(), 'Wrong HTTP method should return 405');
@@ -40,7 +40,9 @@ final class RouterTest
     private function assertSame(mixed $expected, mixed $actual, string $message): void
     {
         if ($expected !== $actual) {
-            throw new RuntimeException(sprintf('%s (expected %s, got %s)', $message, var_export($expected, true), var_export($actual, true)));
+            throw new RuntimeException(
+                sprintf('%s (expected %s, got %s)', $message, var_export($expected, true), var_export($actual, true)),
+            );
         }
     }
 }

@@ -95,7 +95,12 @@ final class UploadService
             'avif' => 'image/avif',
         ];
 
-        $mime = $mimeMap[$ext] ?? (function_exists('mime_content_type') ? (mime_content_type($fullPath) ?: 'application/octet-stream') : 'application/octet-stream');
+        $mime =
+            $mimeMap[$ext] ??
+            (function_exists('mime_content_type')
+                ? (mime_content_type($fullPath) ?:
+                'application/octet-stream')
+                : 'application/octet-stream');
 
         return [
             'path' => $fullPath,

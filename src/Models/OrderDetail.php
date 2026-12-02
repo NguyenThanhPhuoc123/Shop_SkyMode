@@ -13,9 +13,8 @@ final class OrderDetail
         public readonly int $quantity,
         public readonly float $price,
         public readonly ?string $productName = null,
-        public readonly ?string $productImage = null
-    ) {
-    }
+        public readonly ?string $productImage = null,
+    ) {}
 
     /**
      * @param array<string, mixed> $row
@@ -29,7 +28,7 @@ final class OrderDetail
             quantity: (int) ($row['quantity'] ?? 0),
             price: (float) ($row['price'] ?? 0),
             productName: isset($row['name']) ? (string) $row['name'] : null,
-            productImage: isset($row['image']) ? (string) $row['image'] : null
+            productImage: isset($row['image']) ? (string) $row['image'] : null,
         );
     }
 

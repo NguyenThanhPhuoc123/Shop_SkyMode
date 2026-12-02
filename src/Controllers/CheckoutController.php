@@ -38,11 +38,14 @@ final class CheckoutController
         }
 
         if (Session::user() === null) {
-            return Response::json([
-                'status' => 'unauthenticated',
-                'message' => 'Vui lòng đăng nhập để thanh toán sản phẩm này.',
-                'login_url' => $request->url('/login'),
-            ], 401);
+            return Response::json(
+                [
+                    'status' => 'unauthenticated',
+                    'message' => 'Vui lòng đăng nhập để thanh toán sản phẩm này.',
+                    'login_url' => $request->url('/login'),
+                ],
+                401,
+            );
         }
 
         return Response::json([
@@ -67,7 +70,10 @@ final class CheckoutController
         $cartService = new CartService();
         $res = $cartService->syncCheckoutSelection($includeBuyNow, $cartKeys);
         if (!$res['ok']) {
-            return Response::json(['status' => 'error', 'message' => $res['error'] ?? 'Vui lòng chọn ít nhất 1 sản phẩm.'], 400);
+            return Response::json(
+                ['status' => 'error', 'message' => $res['error'] ?? 'Vui lòng chọn ít nhất 1 sản phẩm.'],
+                400,
+            );
         }
 
         $subtotal = $cartService->checkoutSubtotal();
@@ -134,11 +140,14 @@ final class CheckoutController
             (string) $request->input('phone', ''),
             (string) $request->input('address', ''),
             (string) $request->input('note', ''),
-            (string) $request->input('payment_method', 'cod')
+            (string) $request->input('payment_method', 'cod'),
         );
 
         if (!$result['ok']) {
-            Session::set('checkout_error', (string) ($result['error'] ?? 'Không thể đặt hàng, vui lòng kiểm tra lại giỏ hàng.'));
+            Session::set(
+                'checkout_error',
+                (string) ($result['error'] ?? 'Không thể đặt hàng, vui lòng kiểm tra lại giỏ hàng.'),
+            );
             return Response::redirect($request->url('/checkout'));
         }
 

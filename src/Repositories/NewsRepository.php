@@ -95,7 +95,7 @@ final class NewsRepository
              FROM news n
              LEFT JOIN users u ON n.author_id = u.id
              WHERE n.slug = ?
-             LIMIT 1'
+             LIMIT 1',
         );
         $stmt->execute([$slug]);
         $row = $stmt->fetch();
@@ -120,11 +120,11 @@ final class NewsRepository
         string $summary,
         string $content,
         string $thumbnail,
-        int $authorId
+        int $authorId,
     ): int {
         $stmt = $this->pdo->prepare(
             'INSERT INTO news (title, slug, summary, content, thumbnail, author_id)
-             VALUES (?, ?, ?, ?, ?, ?)'
+             VALUES (?, ?, ?, ?, ?, ?)',
         );
         $stmt->execute([$title, $slug, $summary, $content, $thumbnail, $authorId]);
         return (int) $this->pdo->lastInsertId();
@@ -136,19 +136,17 @@ final class NewsRepository
         string $slug,
         string $summary,
         string $content,
-        ?string $thumbnail = null
+        ?string $thumbnail = null,
     ): void {
         if ($thumbnail !== null) {
             $stmt = $this->pdo->prepare(
-                'UPDATE news SET title = ?, slug = ?, summary = ?, content = ?, thumbnail = ? WHERE id = ?'
+                'UPDATE news SET title = ?, slug = ?, summary = ?, content = ?, thumbnail = ? WHERE id = ?',
             );
             $stmt->execute([$title, $slug, $summary, $content, $thumbnail, $id]);
             return;
         }
 
-        $stmt = $this->pdo->prepare(
-            'UPDATE news SET title = ?, slug = ?, summary = ?, content = ? WHERE id = ?'
-        );
+        $stmt = $this->pdo->prepare('UPDATE news SET title = ?, slug = ?, summary = ?, content = ? WHERE id = ?');
         $stmt->execute([$title, $slug, $summary, $content, $id]);
     }
 

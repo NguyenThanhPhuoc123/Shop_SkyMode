@@ -28,7 +28,7 @@ final class CategoryController
             (int) $request->input('id', 0),
             (string) $request->input('name', ''),
             (string) $request->input('slug', ''),
-            (string) $request->input('gender', 'unisex')
+            (string) $request->input('gender', 'unisex'),
         );
 
         return Response::redirect($request->url('/admin/categories'));

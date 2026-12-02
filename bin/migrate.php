@@ -1,6 +1,5 @@
 #!/usr/bin/env php
 <?php
-
 declare(strict_types=1);
 
 use App\Core\Config;
@@ -28,12 +27,9 @@ $pass = (string) Config::get('database.password', '');
 $charset = (string) Config::get('database.charset', 'utf8mb4');
 
 try {
-    $pdo = new PDO(
-        sprintf('mysql:host=%s;port=%s;charset=%s', $host, $port, $charset),
-        $user,
-        $pass,
-        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-    );
+    $pdo = new PDO(sprintf('mysql:host=%s;port=%s;charset=%s', $host, $port, $charset), $user, $pass, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    ]);
 
     $sql = (string) file_get_contents($sqlFile);
     $pdo->exec($sql);
@@ -42,3 +38,4 @@ try {
     fwrite(STDERR, 'Migration failed: ' . $e->getMessage() . "\n");
     exit(1);
 }
+

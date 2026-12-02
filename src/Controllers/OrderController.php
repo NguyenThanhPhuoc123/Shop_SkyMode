@@ -25,11 +25,7 @@ final class OrderController
     {
         $user = Session::user();
         $orderId = (int) $request->query('id', 0);
-        $items = (new OrderService())->customerOrderDetails(
-            $orderId,
-            (int) $user['id'],
-            Session::isAdmin()
-        );
+        $items = (new OrderService())->customerOrderDetails($orderId, (int) $user['id'], Session::isAdmin());
 
         return Response::json($items);
     }

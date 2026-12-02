@@ -9,10 +9,8 @@ use App\Repositories\NewsRepository;
 
 final class NewsService
 {
-    public function __construct(
-        private ?NewsRepository $news = null,
-        private ?UploadService $uploads = null
-    ) {
+    public function __construct(private ?NewsRepository $news = null, private ?UploadService $uploads = null)
+    {
         $this->news = $news ?? new NewsRepository();
         $this->uploads = $uploads ?? new UploadService();
     }

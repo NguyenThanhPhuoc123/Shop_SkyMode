@@ -24,7 +24,16 @@ final class ProductController
         $maxPrice = (float) $request->query('max_price', 0);
         $page = (int) $request->query('page', 1);
 
-        $data = (new ProductService())->listCatalog($catId, $search, $minPrice, $maxPrice, $page, 6, $gender !== '' ? $gender : null, $onlySale);
+        $data = (new ProductService())->listCatalog(
+            $catId,
+            $search,
+            $minPrice,
+            $maxPrice,
+            $page,
+            6,
+            $gender !== '' ? $gender : null,
+            $onlySale,
+        );
         $data['review_summaries'] = (new ReviewService())->summariesForProductList($data['products']);
 
         return View::render('shop/products', $request, $data);

@@ -29,10 +29,13 @@ final class WishlistController
     {
         $user = Session::user();
         if ($user === null) {
-            return Response::json([
-                'status' => 'unauthenticated',
-                'message' => 'Vui lòng đăng nhập để lưu sản phẩm yêu thích.',
-            ], 401);
+            return Response::json(
+                [
+                    'status' => 'unauthenticated',
+                    'message' => 'Vui lòng đăng nhập để lưu sản phẩm yêu thích.',
+                ],
+                401,
+            );
         }
 
         $productId = (int) $request->input('product_id', 0);

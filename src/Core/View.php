@@ -40,10 +40,12 @@ final class View
             }
         }
 
-        $url = static fn (string $path = '/'): string => $request->url($path);
-        $asset = static fn (string $path): string => $baseUrl . '/assets/' . ltrim($path, '/');
-        $uploadUrl = static fn (?string $file): string => $baseUrl . '/uploads/' . rawurlencode((string) ($file ?: 'default.png'));
-        $e = static fn (mixed $value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
+        $url = static fn(string $path = '/'): string => $request->url($path);
+        $asset = static fn(string $path): string => $baseUrl . '/assets/' . ltrim($path, '/');
+        $uploadUrl = static fn(?string $file): string => $baseUrl .
+            '/uploads/' .
+            rawurlencode((string) ($file ?: 'default.png'));
+        $e = static fn(mixed $value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 
         extract($data, EXTR_SKIP);
 

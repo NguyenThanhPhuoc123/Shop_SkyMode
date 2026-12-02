@@ -43,7 +43,7 @@ final class ReviewService
      */
     public function summariesForProductList(array $products): array
     {
-        $ids = array_map(static fn (array $p): int => (int) ($p['id'] ?? 0), $products);
+        $ids = array_map(static fn(array $p): int => (int) ($p['id'] ?? 0), $products);
         return $this->reviews->summariesForProducts($ids);
     }
 
@@ -63,7 +63,10 @@ final class ReviewService
         $userId = (int) $authUser['id'];
         $isAdmin = ($authUser['role'] ?? '') === 'admin';
         if (!$isAdmin && !$this->reviews->hasCompletedPurchase($userId, $productId)) {
-            return ['ok' => false, 'message' => 'Chỉ khách hàng đã hoàn thành đơn hàng chứa sản phẩm này mới có thể đánh giá.'];
+            return [
+                'ok' => false,
+                'message' => 'Chỉ khách hàng đã hoàn thành đơn hàng chứa sản phẩm này mới có thể đánh giá.',
+            ];
         }
 
         $cleanComment = trim($comment);

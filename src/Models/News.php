@@ -15,9 +15,8 @@ final class News
         public readonly ?string $thumbnail,
         public readonly ?int $authorId,
         public readonly ?string $createdAt = null,
-        public readonly ?string $authorName = null
-    ) {
-    }
+        public readonly ?string $authorName = null,
+    ) {}
 
     /**
      * @param array<string, mixed> $row
@@ -33,7 +32,7 @@ final class News
             thumbnail: isset($row['thumbnail']) ? (string) $row['thumbnail'] : null,
             authorId: isset($row['author_id']) ? (int) $row['author_id'] : null,
             createdAt: isset($row['created_at']) ? (string) $row['created_at'] : null,
-            authorName: isset($row['author_name']) ? (string) $row['author_name'] : null
+            authorName: isset($row['author_name']) ? (string) $row['author_name'] : null,
         );
     }
 

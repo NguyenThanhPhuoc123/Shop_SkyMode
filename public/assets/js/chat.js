@@ -58,9 +58,9 @@ document.addEventListener('DOMContentLoaded', function () {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json'
+          Accept: 'application/json',
         },
-        body: JSON.stringify({ message: text })
+        body: JSON.stringify({ message: text }),
       });
 
       const raw = await response.text();
@@ -69,15 +69,11 @@ document.addEventListener('DOMContentLoaded', function () {
       try {
         data = JSON.parse(raw);
       } catch {
-        throw new Error(
-          'Máy chủ không trả về JSON hợp lệ. Kiểm tra PHP và cấu hình ứng dụng.'
-        );
+        throw new Error('Máy chủ không trả về JSON hợp lệ. Kiểm tra PHP và cấu hình ứng dụng.');
       }
 
       if (!response.ok) {
-        throw new Error(
-          data.error || `Yêu cầu thất bại (HTTP ${response.status}).`
-        );
+        throw new Error(data.error || `Yêu cầu thất bại (HTTP ${response.status}).`);
       }
 
       if (typeof data.reply !== 'string' || !data.reply.trim()) {
