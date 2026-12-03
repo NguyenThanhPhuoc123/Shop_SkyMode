@@ -8,6 +8,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Core\View;
+use App\Services\FlashSaleService;
 use App\Services\ProductService;
 use App\Services\ReviewService;
 
@@ -58,13 +59,17 @@ final class ProductController
     public function detail(Request $request): Response
     {
         $slug = (string) $request->query('slug', '');
-        $detail = (new ProductService())->detailBySlug($slug);
+        $productService = new ProductService();
+        $detail = $productService->detailBySlug($slug);
         if ($detail === null) {
             return Response::redirect($request->url('/'));
         }
 
         $product = $detail['product'];
-        $reviewData = (new ReviewService())->forProduct((int) $product['id'], Session::user());
+        $reviewService = new ReviewService();
+        $reviewData = $reviewService->forProduct((int) $product['id'], Session::user());
+        $relatedProducts = $productService->relatedForProduct($product, 4);
+        $relatedReviewSummaries = $reviewService->summariesForProductList($relatedProducts);
 
         return View::render('shop/product-detail', $request, [
             'p' => $product,
@@ -72,6 +77,9 @@ final class ProductController
             'size_options' => ProductService::parseOptions((string) ($product['size'] ?? ''), true),
             'color_options' => ProductService::parseOptions((string) ($product['color'] ?? ''), false),
             'review_data' => $reviewData,
+            'related_products' => $relatedProducts,
+            'related_review_summaries' => $relatedReviewSummaries,
+            'flash_sale_active' => FlashSaleService::isActive(),
         ]);
     }
 }

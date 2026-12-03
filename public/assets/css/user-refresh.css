@@ -1280,3 +1280,15 @@ img {
   border-color: #dc2626 !important;
   color: #fff !important;
 }
+.related-reason-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--line);
+  font-size: 0.74rem;
+  font-weight: 700;
+}

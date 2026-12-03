@@ -10,7 +10,9 @@ use App\Core\Session;
 use App\Core\View;
 use App\Services\CartService;
 use App\Services\CouponService;
+use App\Services\FlashSaleService;
 use App\Services\ProductService;
+use App\Services\ReviewService;
 
 final class CartController
 {
@@ -18,10 +20,14 @@ final class CartController
     {
         $cartService = new CartService();
         $couponService = new CouponService();
+        $productService = new ProductService();
+        $cartItems = $cartService->items();
         $couponEval = $couponService->evaluateCartCoupon($cartService);
+        $relatedProducts = $productService->relatedForCart($cartItems, 4);
+        $relatedReviewSummaries = (new ReviewService())->summariesForProductList($relatedProducts);
 
         return View::render('shop/cart', $request, [
-            'cart' => $cartService->items(),
+            'cart' => $cartItems,
             'subtotal' => $cartService->totalAmount(),
             'coupon_code' => $couponEval['code'],
             'discount_amount' => $couponEval['discount'],
@@ -29,6 +35,9 @@ final class CartController
             'coupon_notice' => $couponEval['notice'],
             'available_coupons' => $couponService->availableCoupons(),
             'flash_error' => (string) Session::pull('checkout_error', ''),
+            'related_products' => $relatedProducts,
+            'related_review_summaries' => $relatedReviewSummaries,
+            'flash_sale_active' => FlashSaleService::isActive(),
         ]);
     }
 

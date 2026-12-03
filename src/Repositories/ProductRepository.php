@@ -185,7 +185,7 @@ final class ProductRepository
     public function findBySlugWithCategory(string $slug): ?array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT p.*, c.name AS cat_name
+            'SELECT p.*, c.name AS cat_name, c.slug AS cat_slug, c.gender AS cat_gender
              FROM products p
              LEFT JOIN categories c ON p.category_id = c.id
              WHERE p.slug = ?
@@ -194,6 +194,102 @@ final class ProductRepository
         $stmt->execute([$slug]);
         $row = $stmt->fetch();
         return is_array($row) ? $row : null;
+    }
+
+    /**
+     * @param array<int, int> $ids
+     * @return array<int, array<string, mixed>>
+     */
+    public function findByIdsWithCategory(array $ids): array
+    {
+        $cleanIds = array_values(
+            array_unique(array_filter(array_map('intval', $ids), static fn(int $id): bool => $id > 0)),
+        );
+        if ($cleanIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($cleanIds), '?'));
+        $stmt = $this->pdo->prepare(
+            "SELECT p.*, c.name AS cat_name, c.slug AS cat_slug, c.gender AS cat_gender
+             FROM products p
+             LEFT JOIN categories c ON p.category_id = c.id
+             WHERE p.id IN ({$placeholders})",
+        );
+        $stmt->execute($cleanIds);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * @param array<int, int> $excludeIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function candidatesForRelated(array $excludeIds, int $limit = 60): array
+    {
+        $cleanExclude = array_values(
+            array_unique(array_filter(array_map('intval', $excludeIds), static fn(int $id): bool => $id > 0)),
+        );
+
+        $where = '';
+        if ($cleanExclude !== []) {
+            $placeholders = implode(',', array_fill(0, count($cleanExclude), '?'));
+            $where = " WHERE p.id NOT IN ({$placeholders})";
+        }
+
+        $sql =
+            'SELECT p.*, c.name AS cat_name, c.slug AS cat_slug, c.gender AS cat_gender
+             FROM products p
+             LEFT JOIN categories c ON p.category_id = c.id' .
+            $where .
+            ' ORDER BY (p.stock_quantity > 0) DESC, p.created_at DESC, p.id DESC LIMIT ?';
+
+        $stmt = $this->pdo->prepare($sql);
+        $idx = 1;
+        foreach ($cleanExclude as $id) {
+            $stmt->bindValue($idx++, $id, PDO::PARAM_INT);
+        }
+        $stmt->bindValue($idx, max(1, $limit), PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Đếm số đơn hàng (không bị hủy) có chứa đồng thời sản phẩm gốc và sản phẩm khác.
+     *
+     * @param array<int, int> $productIds
+     * @return array<int, int> Map product_id => số đơn mua kèm
+     */
+    public function coPurchasedCounts(array $productIds): array
+    {
+        $cleanIds = array_values(
+            array_unique(array_filter(array_map('intval', $productIds), static fn(int $id): bool => $id > 0)),
+        );
+        if ($cleanIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($cleanIds), '?'));
+        $sql = "SELECT od2.product_id, COUNT(DISTINCT od2.order_id) AS freq
+                FROM order_details od1
+                INNER JOIN orders o ON o.id = od1.order_id AND o.status <> 'cancelled'
+                INNER JOIN order_details od2 ON od2.order_id = od1.order_id
+                WHERE od1.product_id IN ({$placeholders})
+                  AND od2.product_id NOT IN ({$placeholders})
+                GROUP BY od2.product_id";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([...$cleanIds, ...$cleanIds]);
+
+        $counts = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $pid = (int) ($row['product_id'] ?? 0);
+            if ($pid > 0) {
+                $counts[$pid] = (int) ($row['freq'] ?? 0);
+            }
+        }
+
+        return $counts;
     }
 
     /**

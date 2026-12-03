@@ -207,6 +207,72 @@ $userReview = $review_data['user_review'] ?? null;
             </div>
         </div>
     </div>
+
+    <!-- Khu vực Gợi ý sản phẩm liên quan -->
+    <?php if (!empty($related_products)): ?>
+    <section id="related-products-section" class="mt-5 pt-4">
+        <div class="section-title">
+            <div>
+                <span class="section-eyebrow mb-2"><i class="fa-solid fa-sparkles"></i> Gợi ý dành cho bạn</span>
+                <h3 class="fw-bold mb-0">Sản phẩm liên quan</h3>
+            </div>
+            <?php $moreUrl = !empty($p['cat_slug']) ? $url('/category?slug=' . urlencode((string) $p['cat_slug'])) : $url('/products'); ?>
+            <a href="<?= $e($moreUrl) ?>" class="fw-bold text-accent">Xem thêm <i class="fa-solid fa-arrow-right-long ms-1"></i></a>
+        </div>
+        <div class="row g-4">
+            <?php foreach ($related_products as $rel):
+                $relId = (int) $rel['id'];
+                $relFav = in_array($relId, $wishlistIds, true);
+                $relStock = (int) ($rel['stock_quantity'] ?? 0);
+                $relDisc = \App\Services\ProductService::activeDiscountPercent($rel, !empty($flash_sale_active));
+                $relSalePrice = \App\Services\ProductService::effectivePrice($rel, !empty($flash_sale_active));
+                $relRev = $related_review_summaries[$relId] ?? null;
+            ?>
+            <div class="col-lg-3 col-md-4 col-sm-6">
+                <div class="card prod-card h-100">
+                    <div class="prod-img-box">
+                        <a href="<?= $e($url('/product-detail?slug=' . urlencode((string) $rel['slug']))) ?>">
+                            <img src="<?= $e($uploadUrl($rel['main_image'])) ?>" alt="<?= $e($rel['name']) ?>">
+                        </a>
+                        <?php if ($relStock <= 0): ?>
+                            <div class="watermark stock-out-badge">Hết hàng</div>
+                        <?php elseif ($relDisc > 0): ?>
+                            <div class="discount-badge">-<?= $relDisc ?>%</div>
+                        <?php endif; ?>
+                        <button type="button" class="wishlist-btn <?= $relFav ? 'active' : '' ?>" data-wishlist-id="<?= $relId ?>" onclick="toggleWishlist(<?= $relId ?>, this)" title="Yêu thích">
+                            <i class="<?= $relFav ? 'fa-solid' : 'fa-regular' ?> fa-heart"></i>
+                        </button>
+                        <?php if ($relStock > 0): ?>
+                        <button class="add-to-cart border-0" type="button" title="Thêm nhanh vào giỏ" data-id="<?= $relId ?>" data-name="<?= $e($rel['name']) ?>" onclick="quickAddRelatedToCart(Number(this.dataset.id), this.dataset.name)">
+                            <i class="fa-solid fa-cart-plus"></i>
+                        </button>
+                        <?php endif; ?>
+                    </div>
+                    <div class="card-body text-center">
+                        <?php if (!empty($rel['match_reason'])): ?>
+                            <div class="mb-2"><span class="related-reason-pill"><?= $e($rel['match_reason']) ?></span></div>
+                        <?php endif; ?>
+                        <?php if ($relDisc > 0): ?>
+                            <div class="price-wrap mb-2">
+                                <span class="price-sale fs-5"><?= number_format($relSalePrice) ?>đ</span>
+                                <span class="price-old"><?= number_format((float) $rel['price']) ?>đ</span>
+                            </div>
+                        <?php else: ?>
+                            <div class="price-text fs-5 mb-2"><?= number_format((float) $rel['price']) ?>đ</div>
+                        <?php endif; ?>
+                        <a href="<?= $e($url('/product-detail?slug=' . urlencode((string) $rel['slug']))) ?>" class="text-dark">
+                            <h6 class="fw-bold mb-1"><?= $e($rel['name']) ?></h6>
+                        </a>
+                        <?php if ($relRev !== null && $relRev['count'] > 0): ?>
+                            <div class="rating-mini mt-1"><i class="fa-solid fa-star"></i> <?= number_format((float) $relRev['avg'], 1) ?> <span class="text-muted fw-normal">(<?= (int) $relRev['count'] ?>)</span></div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+    </section>
+    <?php endif; ?>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.umd.js"></script>
@@ -278,6 +344,33 @@ $userReview = $review_data['user_review'] ?? null;
                 });
             } else {
                 Swal.fire({ icon: 'warning', title: 'Không đủ tồn kho', text: data.message || 'Vui lòng kiểm tra lại số lượng.', confirmButtonColor: '#075fb8' });
+            }
+        });
+    }
+
+    function quickAddRelatedToCart(id, name) {
+        const formData = new URLSearchParams();
+        formData.append('id', id);
+        formData.append('quantity', '1');
+
+        fetch(<?= json_encode($url('/api/cart/add')) ?>, { method: 'POST', body: formData })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                const badge = document.getElementById('cart-total');
+                if (badge) badge.innerText = data.total_items;
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Đã thêm ' + name + ' vào giỏ',
+                    showConfirmButton: false,
+                    timer: 2000,
+                    timerProgressBar: true,
+                    iconColor: '#075fb8'
+                });
+            } else {
+                Swal.fire({ icon: 'warning', title: 'Không thể thêm', text: data.message || 'Vui lòng thử lại.', confirmButtonColor: '#075fb8' });
             }
         });
     }

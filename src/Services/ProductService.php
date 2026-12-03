@@ -98,6 +98,232 @@ final class ProductService
     }
 
     /**
+     * Gợi ý sản phẩm liên quan cho trang chi tiết sản phẩm.
+     *
+     * @param array<string, mixed> $product
+     * @return array<int, array<string, mixed>>
+     */
+    public function relatedForProduct(array $product, int $limit = 4): array
+    {
+        $productId = (int) ($product['id'] ?? 0);
+        if ($productId <= 0) {
+            return [];
+        }
+
+        $candidates = $this->products->candidatesForRelated([$productId], 60);
+        if ($candidates === []) {
+            return [];
+        }
+
+        $coPurchased = $this->products->coPurchasedCounts([$productId]);
+        return self::rankRelatedProducts([$product], $candidates, $coPurchased, $limit);
+    }
+
+    /**
+     * Gợi ý sản phẩm liên quan / mua kèm cho trang giỏ hàng.
+     *
+     * @param array<string, array<string, mixed>> $cartItems
+     * @return array<int, array<string, mixed>>
+     */
+    public function relatedForCart(array $cartItems, int $limit = 4): array
+    {
+        $cartProductIds = [];
+        foreach ($cartItems as $item) {
+            $pid = (int) ($item['product_id'] ?? 0);
+            if ($pid > 0) {
+                $cartProductIds[] = $pid;
+            }
+        }
+        $cartProductIds = array_values(array_unique($cartProductIds));
+
+        if ($cartProductIds === []) {
+            $latest = $this->products->latest($limit);
+            return array_map(static function (array $p): array {
+                $p['match_reason'] = 'Hàng mới về';
+                return $p;
+            }, $latest);
+        }
+
+        $references = $this->products->findByIdsWithCategory($cartProductIds);
+        $candidates = $this->products->candidatesForRelated($cartProductIds, 60);
+        if ($candidates === []) {
+            return [];
+        }
+
+        $coPurchased = $this->products->coPurchasedCounts($cartProductIds);
+        return self::rankRelatedProducts($references, $candidates, $coPurchased, $limit);
+    }
+
+    /**
+     * Thuật toán xếp hạng sản phẩm liên quan đa tiêu chí:
+     * - Lịch sử mua kèm trong đơn hàng (co-purchase)
+     * - Cùng danh mục (category_id)
+     * - Cùng nhóm giới tính (nam / nu / unisex)
+     * - Tương đồng phân khúc giá
+     * - Tương đồng từ khóa màu sắc / tên sản phẩm
+     * - Ưu tiên sản phẩm còn hàng
+     *
+     * @param array<int, array<string, mixed>> $referenceProducts
+     * @param array<int, array<string, mixed>> $candidates
+     * @param array<int, int> $coPurchasedCounts
+     * @return array<int, array<string, mixed>>
+     */
+    public static function rankRelatedProducts(
+        array $referenceProducts,
+        array $candidates,
+        array $coPurchasedCounts = [],
+        int $limit = 4,
+    ): array {
+        if ($candidates === [] || $limit <= 0) {
+            return [];
+        }
+
+        $refIds = [];
+        $refCategoryIds = [];
+        $refGenders = [];
+        $refPrices = [];
+        $refTokens = [];
+
+        foreach ($referenceProducts as $ref) {
+            $rid = (int) ($ref['id'] ?? 0);
+            if ($rid > 0) {
+                $refIds[$rid] = true;
+            }
+            $catId = (int) ($ref['category_id'] ?? 0);
+            if ($catId > 0) {
+                $refCategoryIds[$catId] = true;
+            }
+            $gender = strtolower(trim((string) ($ref['cat_gender'] ?? '')));
+            if ($gender !== '') {
+                $refGenders[$gender] = true;
+            }
+            $price = (float) ($ref['price'] ?? 0);
+            if ($price > 0) {
+                $refPrices[] = $price;
+            }
+            foreach (
+                self::extractStyleTokens((string) ($ref['name'] ?? '') . ' ' . (string) ($ref['color'] ?? ''))
+                as $tok
+            ) {
+                $refTokens[$tok] = true;
+            }
+        }
+
+        $scored = [];
+        foreach ($candidates as $cand) {
+            $cid = (int) ($cand['id'] ?? 0);
+            if ($cid <= 0 || isset($refIds[$cid])) {
+                continue;
+            }
+
+            $score = 0;
+            $coFreq = (int) ($coPurchasedCounts[$cid] ?? 0);
+            if ($coFreq > 0) {
+                $score += min(45, $coFreq * 25);
+            }
+
+            $candCatId = (int) ($cand['category_id'] ?? 0);
+            $sameCategory = $candCatId > 0 && isset($refCategoryIds[$candCatId]);
+            if ($sameCategory) {
+                $score += 50;
+            }
+
+            $candGender = strtolower(trim((string) ($cand['cat_gender'] ?? '')));
+            $sameStrictGender = in_array($candGender, ['nam', 'nu'], true) && isset($refGenders[$candGender]);
+            if ($sameStrictGender) {
+                $score += 20;
+            } elseif ($candGender === 'unisex' && isset($refGenders['unisex'])) {
+                $score += 8;
+            }
+
+            $minPriceRatio = null;
+            $candPrice = (float) ($cand['price'] ?? 0);
+            if ($candPrice > 0 && $refPrices !== []) {
+                foreach ($refPrices as $rp) {
+                    $ratio = abs($candPrice - $rp) / max($rp, 1.0);
+                    if ($minPriceRatio === null || $ratio < $minPriceRatio) {
+                        $minPriceRatio = $ratio;
+                    }
+                }
+                if ($minPriceRatio !== null && $minPriceRatio <= 0.25) {
+                    $score += 18;
+                } elseif ($minPriceRatio !== null && $minPriceRatio <= 0.5) {
+                    $score += 10;
+                }
+            }
+
+            $candTokens = self::extractStyleTokens(
+                (string) ($cand['name'] ?? '') . ' ' . (string) ($cand['color'] ?? ''),
+            );
+            $sharedTokens = 0;
+            foreach ($candTokens as $tok) {
+                if (isset($refTokens[$tok])) {
+                    $sharedTokens++;
+                }
+            }
+            $score += min(12, $sharedTokens * 6);
+
+            $inStock = (int) ($cand['stock_quantity'] ?? 0) > 0;
+            $score += $inStock ? 12 : -20;
+
+            if ($coFreq > 0) {
+                $reason = 'Thường mua cùng';
+            } elseif ($sameCategory) {
+                $reason = 'Cùng danh mục';
+            } elseif ($sameStrictGender && $minPriceRatio !== null && $minPriceRatio <= 0.35) {
+                $reason = 'Cùng phong cách';
+            } elseif ($minPriceRatio !== null && $minPriceRatio <= 0.25) {
+                $reason = 'Tầm giá tương đương';
+            } else {
+                $reason = 'Có thể bạn thích';
+            }
+
+            $cand['match_reason'] = $reason;
+            $scored[] = [
+                'score' => $score,
+                'in_stock' => $inStock ? 1 : 0,
+                'id' => $cid,
+                'product' => $cand,
+            ];
+        }
+
+        usort($scored, static function (array $a, array $b): int {
+            if ($a['score'] !== $b['score']) {
+                return $b['score'] <=> $a['score'];
+            }
+            if ($a['in_stock'] !== $b['in_stock']) {
+                return $b['in_stock'] <=> $a['in_stock'];
+            }
+            return $b['id'] <=> $a['id'];
+        });
+
+        return array_map(static fn(array $row): array => $row['product'], array_slice($scored, 0, $limit));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function extractStyleTokens(string $text): array
+    {
+        $lower = mb_strtolower(trim($text), 'UTF-8');
+        if ($lower === '') {
+            return [];
+        }
+
+        $stopWords = ['và', 'cho', 'của', 'mẫu', 'bộ', 'set', 'cái', 'chiếc', 'size', 'free'];
+        $parts = preg_split('/[\s,\/|()\-]+/u', $lower) ?: [];
+        $tokens = [];
+
+        foreach ($parts as $part) {
+            if (mb_strlen($part, 'UTF-8') >= 2 && !in_array($part, $stopWords, true)) {
+                $tokens[] = $part;
+            }
+        }
+
+        return array_values(array_unique($tokens));
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function listCatalog(

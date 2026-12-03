@@ -125,6 +125,83 @@ final class Group1FeatureUnitTest
         }
     }
 
+    public function testRelatedProductRanking(): void
+    {
+        $target = [
+            'id' => 1,
+            'category_id' => 2,
+            'cat_gender' => 'nu',
+            'name' => 'Đầm midi trắng xanh',
+            'color' => 'Trắng xanh',
+            'price' => 690000,
+            'stock_quantity' => 10,
+        ];
+
+        $candidates = [
+            // Same product -> must be excluded
+            $target,
+            // Same category + same gender + similar price + in stock -> very high score
+            [
+                'id' => 2,
+                'category_id' => 2,
+                'cat_gender' => 'nu',
+                'name' => 'Chân váy chữ A xanh nhạt',
+                'color' => 'Xanh nhạt',
+                'price' => 620000,
+                'stock_quantity' => 15,
+            ],
+            // Different category, but co-purchased twice + in stock
+            [
+                'id' => 3,
+                'category_id' => 6,
+                'cat_gender' => 'nu',
+                'name' => 'Túi xách công sở mini',
+                'color' => 'Xanh biển',
+                'price' => 650000,
+                'stock_quantity' => 8,
+            ],
+            // Same category, but out of stock -> penalized
+            [
+                'id' => 4,
+                'category_id' => 2,
+                'cat_gender' => 'nu',
+                'name' => 'Váy lụa dự tiệc',
+                'color' => 'Đỏ',
+                'price' => 1200000,
+                'stock_quantity' => 0,
+            ],
+            // Completely different category, gender, price
+            [
+                'id' => 5,
+                'category_id' => 1,
+                'cat_gender' => 'nam',
+                'name' => 'Áo polo nam basic',
+                'color' => 'Đen',
+                'price' => 250000,
+                'stock_quantity' => 20,
+            ],
+        ];
+
+        $ranked = ProductService::rankRelatedProducts([$target], $candidates, [3 => 2], 3);
+        $ids = array_map(static fn(array $p): int => (int) $p['id'], $ranked);
+
+        $this->assertSame(3, count($ranked), 'Should respect requested related product limit');
+        $this->assertSame(false, in_array(1, $ids, true), 'Target product must be excluded from recommendations');
+        $this->assertSame(2, $ids[0], 'Same category + gender + similar price in-stock item should rank first');
+        $this->assertSame(3, $ids[1], 'Frequently co-purchased item should rank second');
+        $this->assertSame(
+            'Cùng danh mục',
+            $ranked[0]['match_reason'] ?? '',
+            'Same-category item should have proper match reason',
+        );
+        $this->assertSame(
+            'Thường mua cùng',
+            $ranked[1]['match_reason'] ?? '',
+            'Co-purchased item should be labeled accordingly',
+        );
+        $this->assertSame(4, $ids[2], 'Same category out-of-stock item still beats totally unrelated item');
+    }
+
     private function assertSame(mixed $expected, mixed $actual, string $message): void
     {
         if ($expected !== $actual) {
