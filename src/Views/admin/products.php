@@ -134,8 +134,17 @@
                                 <td><?= $e($p['size']) ?></td>
                                 <td>
                                     <span class="badge rounded-pill <?= (int) ($p['stock_quantity'] ?? 0) > 0 ? 'bg-light text-dark' : 'bg-danger text-white' ?>">
-                                        <?= (int) ($p['stock_quantity'] ?? 0) ?>
+                                        Tổng: <?= (int) ($p['stock_quantity'] ?? 0) ?>
                                     </span>
+                                    <?php if (!empty($p['size_stocks']) && is_array($p['size_stocks'])): ?>
+                                    <div class="d-flex flex-wrap gap-1 mt-1">
+                                        <?php foreach ($p['size_stocks'] as $szName => $szQty): ?>
+                                            <span class="badge border <?= (int) $szQty > 0 ? 'bg-white text-dark border-primary-subtle' : 'bg-danger-subtle text-danger border-danger-subtle' ?>" style="font-size: 0.7rem;">
+                                                <?= $e($szName) ?>: <?= (int) $szQty ?>
+                                            </span>
+                                        <?php endforeach; ?>
+                                    </div>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="text-end">
                                     <button class="btn btn-sm btn-light rounded-3 me-1" onclick='editProd(<?= json_encode($p, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
@@ -194,9 +203,18 @@
                                 </div>
                                 <div class="col-md-4"><input type="text" name="price" id="price" class="form-control rounded-3" placeholder="Giá gốc" inputmode="numeric" oninput="formatPriceInput(this)"></div>
                                 <div class="col-md-4"><input type="number" min="0" max="90" name="discount_percent" id="discount_percent" class="form-control rounded-3" placeholder="Giảm giá (%)" value="0"></div>
-                                <div class="col-md-4"><input type="text" name="size" id="size" class="form-control rounded-3" placeholder="Kích thước (VD: S, M, L)"></div>
+                                <div class="col-md-4"><input type="text" name="size" id="size" class="form-control rounded-3" placeholder="Kích thước (VD: S, M, L)" oninput="renderSizeStockInputs()"></div>
                                 <div class="col-md-4"><input type="text" name="color" id="color" class="form-control rounded-3" placeholder="Màu sắc"></div>
-                                <div class="col-md-4"><input type="number" min="0" name="stock_quantity" id="stock_quantity" class="form-control rounded-3" placeholder="Tồn kho" value="20"></div>
+                                <div class="col-md-4"><input type="number" min="0" name="stock_quantity" id="stock_quantity" class="form-control rounded-3" placeholder="Tổng tồn kho" value="20"></div>
+                                <div class="col-12 d-none" id="size-stocks-panel">
+                                    <div class="p-3 rounded-3 border bg-light">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <span class="small fw-bold text-primary"><i class="fa-solid fa-layer-group me-1"></i>Tồn kho riêng theo từng Size</span>
+                                            <small class="text-muted" id="size-stock-sum-hint"></small>
+                                        </div>
+                                        <div class="row g-2" id="size-stocks-inputs"></div>
+                                    </div>
+                                </div>
                                 <div class="col-12"><textarea name="description" id="description" class="form-control rounded-3" placeholder="Mô tả ngắn"></textarea></div>
                             </div>
                         </div>
@@ -251,6 +269,118 @@ function previewDemos(input) {
         });
     }
 }
+function parseSizeTokens(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return [];
+    const rangeMatch = text.match(/^(\d{2})\s*[-–]\s*(\d{2})$/);
+    if (rangeMatch) {
+        const start = parseInt(rangeMatch[1], 10);
+        const end = parseInt(rangeMatch[2], 10);
+        if (start <= end && end - start <= 15) {
+            const arr = [];
+            for (let i = start; i <= end; i++) arr.push(String(i));
+            return arr;
+        }
+    }
+    const seen = new Set();
+    return text
+        .split(/[,\/|]+/)
+        .map(s => s.trim())
+        .filter(s => {
+            if (!s || seen.has(s.toLowerCase())) return false;
+            seen.add(s.toLowerCase());
+            return true;
+        });
+}
+
+function syncTotalStockFromSizes() {
+    const inputs = Array.from(document.querySelectorAll('.size-stock-input'));
+    const totalInput = document.getElementById('stock_quantity');
+    const hint = document.getElementById('size-stock-sum-hint');
+    if (!totalInput) return;
+
+    if (inputs.length === 0) {
+        totalInput.readOnly = false;
+        if (hint) hint.innerText = '';
+        return;
+    }
+
+    let sum = 0;
+    inputs.forEach(inp => {
+        sum += Math.max(0, parseInt(inp.value, 10) || 0);
+    });
+    totalInput.value = sum;
+    totalInput.readOnly = true;
+    if (hint) hint.innerText = `Tổng cộng: ${sum} sản phẩm`;
+}
+
+function renderSizeStockInputs(presetMap = null) {
+    const panel = document.getElementById('size-stocks-panel');
+    const container = document.getElementById('size-stocks-inputs');
+    const sizeField = document.getElementById('size');
+    const totalField = document.getElementById('stock_quantity');
+    if (!panel || !container || !sizeField) return;
+
+    const currentValues = {};
+    if (presetMap && typeof presetMap === 'object') {
+        Object.entries(presetMap).forEach(([k, v]) => {
+            currentValues[String(k).trim().toLowerCase()] = Math.max(0, parseInt(v, 10) || 0);
+        });
+    } else {
+        container.querySelectorAll('.size-stock-input').forEach(inp => {
+            currentValues[String(inp.dataset.size || '').trim().toLowerCase()] = Math.max(0, parseInt(inp.value, 10) || 0);
+        });
+    }
+
+    const sizes = parseSizeTokens(sizeField.value);
+    container.innerHTML = '';
+
+    if (sizes.length === 0) {
+        panel.classList.add('d-none');
+        syncTotalStockFromSizes();
+        return;
+    }
+
+    panel.classList.remove('d-none');
+    const totalFallback = Math.max(0, parseInt(totalField ? totalField.value : '0', 10) || 0);
+    const hasAnyPreset = Object.keys(currentValues).length > 0;
+    const baseQty = Math.floor(totalFallback / sizes.length);
+    const remQty = totalFallback % sizes.length;
+
+    sizes.forEach((sz, idx) => {
+        const norm = sz.toLowerCase();
+        const qty = hasAnyPreset
+            ? (currentValues[norm] ?? 0)
+            : (baseQty + (idx < remQty ? 1 : 0));
+
+        const col = document.createElement('div');
+        col.className = 'col-6 col-sm-4 col-md-3';
+
+        const grp = document.createElement('div');
+        grp.className = 'input-group input-group-sm';
+
+        const lbl = document.createElement('span');
+        lbl.className = 'input-group-text fw-bold bg-white';
+        lbl.textContent = sz;
+
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.min = '0';
+        inp.className = 'form-control size-stock-input fw-bold text-center';
+        inp.name = `size_stocks[${sz}]`;
+        inp.dataset.size = sz;
+        inp.value = String(qty);
+        inp.addEventListener('input', syncTotalStockFromSizes);
+
+        grp.appendChild(lbl);
+        grp.appendChild(inp);
+        col.appendChild(grp);
+        container.appendChild(col);
+    });
+
+    syncTotalStockFromSizes();
+}
+
 function editProd(p) {
     resetForm();
     document.getElementById('modalTitle').innerText = 'Chỉnh sửa sản phẩm';
@@ -262,6 +392,7 @@ function editProd(p) {
     document.getElementById('size').value = p.size || '';
     document.getElementById('color').value = p.color || '';
     document.getElementById('stock_quantity').value = p.stock_quantity ?? 0;
+    renderSizeStockInputs(p.size_stocks || null);
     document.getElementById('category_id').value = p.category_id;
     document.getElementById('description').value = p.description || '';
     document.getElementById('mainPreview').src = uploadsPrefix + encodeURIComponent(p.main_image || 'default.png');
@@ -294,6 +425,9 @@ function resetForm() {
     document.getElementById('mainPreview').src = uploadsPrefix + 'default.png';
     document.getElementById('demoContainer').innerHTML = '';
     document.getElementById('existingDemos').innerHTML = '';
+    const totalInput = document.getElementById('stock_quantity');
+    if (totalInput) totalInput.readOnly = false;
+    renderSizeStockInputs(null);
 }
 function createSlug(val) {
     document.getElementById('slug').value = val.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').replace(/([^0-9a-z-\s])/g, '').replace(/(\s+)/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');

@@ -82,6 +82,12 @@ final class RouteAndMiddlewareTest
             new Request('POST', '/api/chat', '', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{}'),
         );
         $this->assertSame(400, $chatBadRes->status(), 'Empty chat message should return 400');
+
+        $chatHistoryRes = $router->dispatch(new Request('GET', '/api/chat/history', ''));
+        $this->assertSame(200, $chatHistoryRes->status(), 'Chat history endpoint should return 200');
+
+        $chatClearRes = $router->dispatch(new Request('POST', '/api/chat/clear', ''));
+        $this->assertSame(200, $chatClearRes->status(), 'Chat clear endpoint should return 200');
     }
 
     public function testAllRegisteredControllersAndActionsExist(): void

@@ -34,9 +34,9 @@
   right: 24px;
   z-index: 1045;
   isolation: isolate;
-  width: 350px;
+  width: 370px;
   max-width: calc(100vw - 32px);
-  height: 460px;
+  height: 500px;
   max-height: calc(100vh - 120px);
   background: #fff;
   border: 1px solid #d7e8f8;
@@ -69,6 +69,13 @@
   font-size: 15px;
 }
 
+.chat-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#chat-clear,
 #chat-close {
   cursor: pointer;
   width: 28px;
@@ -77,9 +84,14 @@
   align-items: center;
   justify-content: center;
   border-radius: 8px;
+  background: transparent;
+  border: 0;
+  color: #fff;
+  font-size: 14px;
   transition: background-color 0.2s ease;
 }
 
+#chat-clear:hover,
 #chat-close:hover {
   background: rgba(255, 255, 255, 0.18);
 }
@@ -96,11 +108,11 @@
 }
 
 .chat-message {
-  max-width: 85%;
+  max-width: 88%;
   padding: 9px 13px;
   border-radius: 14px;
   font-size: 14px;
-  line-height: 1.48;
+  line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -120,6 +132,54 @@
   border: 1px solid #d7e8f8;
   border-bottom-left-radius: 4px;
   text-align: left;
+}
+
+.chat-product-link {
+  color: #075fb8;
+  font-weight: 700;
+  text-decoration: underline !important;
+  text-underline-offset: 2px;
+}
+
+.chat-product-link:hover {
+  color: #034b92;
+}
+
+.chat-quick-replies {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 7px 8px;
+  background: #f9fcff;
+  border-top: 1px solid #e6f0fa;
+  scrollbar-width: none;
+}
+
+.chat-quick-replies::-webkit-scrollbar {
+  display: none;
+}
+
+.chat-quick-chip {
+  flex-shrink: 0;
+  border: 1px solid #cfe2f5;
+  background: #fff;
+  color: #075fb8;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.chat-quick-chip:hover {
+  background: #075fb8;
+  border-color: #075fb8;
+  color: #fff;
 }
 
 .chat-input {
@@ -183,6 +243,6 @@
     bottom: 84px;
     width: auto;
     max-width: none;
-    height: 70vh;
+    height: 72vh;
   }
 }

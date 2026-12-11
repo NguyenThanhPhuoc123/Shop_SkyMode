@@ -65,16 +65,27 @@
 </div>
 <div id="chat-box" class="chat-box hidden">
   <div class="chat-header">
-    <span>Chat AI</span>
-    <i class="fa-solid fa-xmark" id="chat-close"></i>
+    <span><i class="fa-solid fa-robot me-2"></i>Trợ lý SkyMode</span>
+    <div class="chat-header-actions">
+      <button type="button" id="chat-clear" title="Bắt đầu hội thoại mới" aria-label="Xóa hội thoại">
+        <i class="fa-solid fa-rotate-right"></i>
+      </button>
+      <i class="fa-solid fa-xmark" id="chat-close" title="Đóng"></i>
+    </div>
   </div>
   <div class="chat-messages" id="chat-messages"></div>
+  <div class="chat-quick-replies" id="chat-quick-replies">
+    <button type="button" class="chat-quick-chip" data-prompt="Hiện shop đang có những sản phẩm nào giảm giá?">🔥 Flash Sale</button>
+    <button type="button" class="chat-quick-chip" data-prompt="Shop hiện có mã giảm giá nào?">🎟️ Mã giảm giá</button>
+    <button type="button" class="chat-quick-chip" data-prompt="Mình có ngân sách dưới 400.000đ thì mua được mẫu nào?">👔 Dưới 400k</button>
+    <button type="button" class="chat-quick-chip" data-prompt="Chính sách đổi trả và thanh toán của shop thế nào?">🔄 Đổi trả</button>
+  </div>
   <div class="chat-input">
-    <input type="text" id="chat-input-field" placeholder="Nhập tin nhắn..." />
-    <button id="chat-send"><i class="fa-solid fa-paper-plane"></i></button>
+    <input type="text" id="chat-input-field" maxlength="500" placeholder="Hỏi về sản phẩm, size, giá, voucher..." />
+    <button id="chat-send" type="button"><i class="fa-solid fa-paper-plane"></i></button>
   </div>
 </div>
-<link rel="stylesheet" href="<?= $e($asset('css/chat.css?v=20261122chat3')) ?>" />
-<script src="<?= $e($asset('js/chat.js?v=20261122chat3')) ?>"></script>
+<link rel="stylesheet" href="<?= $e($asset('css/chat.css?v=20261211chat4')) ?>" />
+<script src="<?= $e($asset('js/chat.js?v=20261211chat4')) ?>"></script>
 </body>
 </html>

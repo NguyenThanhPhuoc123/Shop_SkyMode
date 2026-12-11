@@ -85,14 +85,21 @@ final class CartController
             $delta = (int) $request->input('delta', 0);
             $items = $cartService->items();
             $liveStock = null;
+            $perSizeStock = false;
             if (isset($items[$itemKey])) {
                 $product = (new ProductService())->findById((int) $items[$itemKey]['product_id']);
                 if ($product !== null) {
-                    $liveStock = (int) ($product['stock_quantity'] ?? 0);
+                    $sizeStock = CartService::resolveSizeStock($product, (string) ($items[$itemKey]['size'] ?? ''));
+                    if ($sizeStock !== null) {
+                        $liveStock = $sizeStock;
+                        $perSizeStock = true;
+                    } else {
+                        $liveStock = (int) ($product['stock_quantity'] ?? 0);
+                    }
                 }
             }
 
-            $res = $cartService->updateQuantity($itemKey, $delta, $liveStock);
+            $res = $cartService->updateQuantity($itemKey, $delta, $liveStock, $perSizeStock);
             if (!$res['ok']) {
                 return Response::json(
                     ['status' => 'error', 'message' => $res['error'] ?? 'Không thể cập nhật số lượng.'],

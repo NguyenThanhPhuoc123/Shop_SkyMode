@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Services\ProductService;
 use PDO;
 use Throwable;
 
@@ -13,7 +14,7 @@ use Throwable;
  */
 final class SchemaBootstrapper
 {
-    private const VERSION_FLAG = 'schema_group1_v5.flag';
+    private const VERSION_FLAG = 'schema_group1_v6.flag';
 
     public static function ensure(bool $force = false): void
     {
@@ -144,6 +145,50 @@ final class SchemaBootstrapper
             );
             $stmt->execute(['SKYMODE10', 'percent', 10, 300000, 100, '2027-12-31 23:59:59']);
             $stmt->execute(['GIAM50K', 'fixed', 50000, 500000, 100, '2027-12-31 23:59:59']);
+        }
+
+        // 7. Bảng product_size_stocks (Tồn kho tách riêng theo từng Size của mỗi sản phẩm)
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS `product_size_stocks` (
+                `id` INT(11) NOT NULL AUTO_INCREMENT,
+                `product_id` INT(11) NOT NULL,
+                `size_name` VARCHAR(50) NOT NULL,
+                `stock_quantity` INT(11) NOT NULL DEFAULT 0,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `uniq_product_size` (`product_id`, `size_name`),
+                KEY `idx_pss_product` (`product_id`),
+                CONSTRAINT `fk_pss_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+        ");
+
+        // Khởi tạo tồn kho theo từng size cho các sản phẩm hiện có (chỉ chạy với sản phẩm chưa có dòng size stock)
+        $products = $pdo
+            ->query(
+                'SELECT p.id, p.size, p.stock_quantity
+                 FROM `products` p
+                 LEFT JOIN `product_size_stocks` pss ON pss.product_id = p.id
+                 WHERE pss.id IS NULL',
+            )
+            ->fetchAll();
+
+        if ($products !== []) {
+            $insertSize = $pdo->prepare(
+                'INSERT IGNORE INTO `product_size_stocks` (`product_id`, `size_name`, `stock_quantity`) VALUES (?, ?, ?)',
+            );
+            foreach ($products as $prod) {
+                $pid = (int) ($prod['id'] ?? 0);
+                $sizes = ProductService::parseOptions((string) ($prod['size'] ?? ''), true);
+                if ($pid <= 0 || $sizes === []) {
+                    continue;
+                }
+                $distribution = ProductService::distributeStockAcrossSizes(
+                    $sizes,
+                    max(0, (int) ($prod['stock_quantity'] ?? 0)),
+                );
+                foreach ($distribution as $sizeName => $qty) {
+                    $insertSize->execute([$pid, $sizeName, $qty]);
+                }
+            }
         }
     }
 

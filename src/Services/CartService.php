@@ -57,6 +57,38 @@ final class CartService
     }
 
     /**
+     * Lấy tồn kho của đúng size được chọn (hoặc null nếu sản phẩm không chia tồn kho theo size).
+     *
+     * @param array<string, mixed> $product
+     */
+    public static function resolveSizeStock(array $product, string $size): ?int
+    {
+        $sizeStocks = $product['size_stocks'] ?? null;
+        if (!is_array($sizeStocks) || $sizeStocks === []) {
+            return null;
+        }
+
+        $target = mb_strtolower(trim($size), 'UTF-8');
+        if ($target === '') {
+            foreach ($sizeStocks as $qty) {
+                if ((int) $qty > 0) {
+                    return max(0, (int) $qty);
+                }
+            }
+            $first = reset($sizeStocks);
+            return max(0, (int) ($first !== false ? $first : 0));
+        }
+
+        foreach ($sizeStocks as $sz => $qty) {
+            if (mb_strtolower(trim((string) $sz), 'UTF-8') === $target) {
+                return max(0, (int) $qty);
+            }
+        }
+
+        return 0;
+    }
+
+    /**
      * @param array<string, mixed> $product
      * @return array{ok: bool, total_items: int, error?: string}
      */
@@ -64,30 +96,40 @@ final class CartService
     {
         $qty = max(1, $quantity);
         $productId = (int) $product['id'];
-        $stock = isset($product['stock_quantity']) ? (int) $product['stock_quantity'] : 999;
+        $selectedSize = $this->resolveSize($product, $size);
+        $selectedColor = $this->resolveColor($product, $color);
+
+        $sizeStock = self::resolveSizeStock($product, $selectedSize);
+        $hasPerSize = $sizeStock !== null;
+        $stock = $hasPerSize
+            ? $sizeStock
+            : (isset($product['stock_quantity'])
+                ? (int) $product['stock_quantity']
+                : 999);
+        $sizeLabel = $selectedSize !== '' ? " (Size {$selectedSize})" : '';
 
         if ($stock <= 0) {
             return [
                 'ok' => false,
                 'total_items' => $this->totalItems(),
-                'error' => 'Sản phẩm này hiện đã hết hàng.',
+                'error' => $hasPerSize ? "Sản phẩm{$sizeLabel} hiện đã hết hàng." : 'Sản phẩm này hiện đã hết hàng.',
             ];
         }
 
-        $selectedSize = $this->resolveSize($product, $size);
-        $selectedColor = $this->resolveColor($product, $color);
-
         $cart = $this->items();
-        $currentProductTotalQty = $this->quantityForProduct($cart, $productId);
-        if ($currentProductTotalQty + $qty > $stock) {
-            $remaining = max(0, $stock - $currentProductTotalQty);
+        $currentQty = $hasPerSize
+            ? $this->quantityForProductSize($cart, $productId, $selectedSize)
+            : $this->quantityForProduct($cart, $productId);
+
+        if ($currentQty + $qty > $stock) {
+            $remaining = max(0, $stock - $currentQty);
             return [
                 'ok' => false,
                 'total_items' => $this->totalItems(),
                 'error' =>
                     $remaining > 0
-                        ? "Kho chỉ còn {$stock} sản phẩm (bạn có thể thêm tối đa {$remaining} nữa)."
-                        : "Bạn đã chọn tối đa số lượng tồn kho ({$stock}) của sản phẩm này.",
+                        ? "Kho{$sizeLabel} chỉ còn {$stock} sản phẩm (bạn có thể thêm tối đa {$remaining} nữa)."
+                        : "Bạn đã chọn tối đa số lượng tồn kho{$sizeLabel} ({$stock}) của sản phẩm này.",
             ];
         }
 
@@ -129,17 +171,28 @@ final class CartService
     {
         $qty = max(1, $quantity);
         $productId = (int) $product['id'];
-        $stock = isset($product['stock_quantity']) ? (int) $product['stock_quantity'] : 999;
-
-        if ($stock <= 0) {
-            return ['ok' => false, 'error' => 'Sản phẩm này hiện đã hết hàng.'];
-        }
-        if ($qty > $stock) {
-            return ['ok' => false, 'error' => "Kho chỉ còn {$stock} sản phẩm."];
-        }
-
         $selectedSize = $this->resolveSize($product, $size);
         $selectedColor = $this->resolveColor($product, $color);
+
+        $sizeStock = self::resolveSizeStock($product, $selectedSize);
+        $hasPerSize = $sizeStock !== null;
+        $stock = $hasPerSize
+            ? $sizeStock
+            : (isset($product['stock_quantity'])
+                ? (int) $product['stock_quantity']
+                : 999);
+        $sizeLabel = $selectedSize !== '' ? " (Size {$selectedSize})" : '';
+
+        if ($stock <= 0) {
+            return [
+                'ok' => false,
+                'error' => $hasPerSize ? "Sản phẩm{$sizeLabel} hiện đã hết hàng." : 'Sản phẩm này hiện đã hết hàng.',
+            ];
+        }
+        if ($qty > $stock) {
+            return ['ok' => false, 'error' => "Kho{$sizeLabel} chỉ còn {$stock} sản phẩm."];
+        }
+
         $key = self::makeKey($productId, $selectedSize, $selectedColor);
 
         Session::set('checkout_mode', 'buy_now');
@@ -400,8 +453,12 @@ final class CartService
     /**
      * @return array{ok: bool, error?: string}
      */
-    public function updateQuantity(string $itemKey, int $delta, ?int $liveStock = null): array
-    {
+    public function updateQuantity(
+        string $itemKey,
+        int $delta,
+        ?int $liveStock = null,
+        bool $perSizeStock = false,
+    ): array {
         $cart = $this->items();
         if (!isset($cart[$itemKey])) {
             return ['ok' => false, 'error' => 'Không tìm thấy sản phẩm trong giỏ.'];
@@ -420,11 +477,17 @@ final class CartService
         }
 
         $maxStock = $liveStock ?? (int) $item['max_stock'];
-        $otherQty = $this->quantityForProduct($cart, (int) $item['product_id']) - (int) $item['quantity'];
+        $itemSize = (string) ($item['size'] ?? '');
+        $otherQty =
+            ($perSizeStock
+                ? $this->quantityForProductSize($cart, (int) $item['product_id'], $itemSize)
+                : $this->quantityForProduct($cart, (int) $item['product_id'])) - (int) $item['quantity'];
+
         if ($delta > 0 && $otherQty + $newQty > $maxStock) {
+            $sizeLabel = $perSizeStock && $itemSize !== '' ? " (Size {$itemSize})" : '';
             return [
                 'ok' => false,
-                'error' => "Sản phẩm chỉ còn tối đa {$maxStock} sản phẩm trong kho.",
+                'error' => "Sản phẩm{$sizeLabel} chỉ còn tối đa {$maxStock} sản phẩm trong kho.",
             ];
         }
 
@@ -505,6 +568,20 @@ final class CartService
         if ($selectedSize !== '') {
             return $selectedSize;
         }
+
+        $sizeStocks = $product['size_stocks'] ?? null;
+        if (is_array($sizeStocks) && $sizeStocks !== []) {
+            foreach ($sizeStocks as $sz => $qty) {
+                if ((int) $qty > 0) {
+                    return (string) $sz;
+                }
+            }
+            $firstKey = array_key_first($sizeStocks);
+            if ($firstKey !== null) {
+                return (string) $firstKey;
+            }
+        }
+
         $sizeOptions = ProductService::parseOptions((string) ($product['size'] ?? ''), true);
         return $sizeOptions[0] ?? '';
     }
@@ -530,6 +607,25 @@ final class CartService
         $sum = 0;
         foreach ($cart as $item) {
             if ((int) ($item['product_id'] ?? 0) === $productId) {
+                $sum += (int) ($item['quantity'] ?? 0);
+            }
+        }
+        return $sum;
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $cart
+     */
+    private function quantityForProductSize(array $cart, int $productId, string $size): int
+    {
+        $target = mb_strtolower(trim($size), 'UTF-8');
+        $sum = 0;
+        foreach ($cart as $item) {
+            if ((int) ($item['product_id'] ?? 0) !== $productId) {
+                continue;
+            }
+            $itemSize = mb_strtolower(trim((string) ($item['size'] ?? '')), 'UTF-8');
+            if ($itemSize === $target) {
                 $sum += (int) ($item['quantity'] ?? 0);
             }
         }

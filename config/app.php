@@ -23,7 +23,7 @@ return [
     ],
     'gemini' => [
         'api_key' => Env::get('GEMINI_API_KEY', 'YOUR_GEMINI_API_KEY'),
-        'model' => Env::get('GEMINI_MODEL', 'gemini-3.8-flash'),
-        'fallback_models' => ['gemini-3.5-flash-lite', 'gemini-flash-latest'],
+        'model' => Env::get('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        'fallback_models' => ['gemini-3.8-flash', 'gemini-flash-latest'],
     ],
 ];

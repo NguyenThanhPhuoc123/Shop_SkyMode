@@ -70,11 +70,13 @@ final class ProductController
         $reviewData = $reviewService->forProduct((int) $product['id'], Session::user());
         $relatedProducts = $productService->relatedForProduct($product, 4);
         $relatedReviewSummaries = $reviewService->summariesForProductList($relatedProducts);
+        $sizeStocks = is_array($product['size_stocks'] ?? null) ? $product['size_stocks'] : [];
 
         return View::render('shop/product-detail', $request, [
             'p' => $product,
             'images' => $detail['images'],
             'size_options' => ProductService::parseOptions((string) ($product['size'] ?? ''), true),
+            'size_stocks' => $sizeStocks,
             'color_options' => ProductService::parseOptions((string) ($product['color'] ?? ''), false),
             'review_data' => $reviewData,
             'related_products' => $relatedProducts,

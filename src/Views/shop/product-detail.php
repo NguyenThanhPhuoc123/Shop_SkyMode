@@ -2,6 +2,18 @@
 require dirname(__DIR__) . '/layouts/header.php';
 $pid = (int) $p['id'];
 $stock = (int) ($p['stock_quantity'] ?? 0);
+$sizeStocks = is_array($size_stocks ?? null) ? $size_stocks : [];
+$hasPerSizeStock = !empty($sizeStocks);
+$defaultSize = $size_options[0] ?? '';
+if ($hasPerSizeStock && !empty($size_options)) {
+    foreach ($size_options as $szOpt) {
+        if ((int) ($sizeStocks[$szOpt] ?? 0) > 0) {
+            $defaultSize = $szOpt;
+            break;
+        }
+    }
+}
+$activeStock = $hasPerSizeStock && $defaultSize !== '' ? (int) ($sizeStocks[$defaultSize] ?? 0) : $stock;
 $disc = \App\Services\ProductService::activeDiscountPercent($p);
 $salePrice = \App\Services\ProductService::effectivePrice($p);
 $isFav = in_array($pid, $wishlistIds, true);
@@ -56,10 +68,14 @@ $userReview = $review_data['user_review'] ?? null;
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                         <div class="d-flex flex-wrap gap-2">
                             <span class="badge bg-light text-accent px-3 py-2"><?= $e($p['cat_name'] ?? '') ?></span>
-                            <?php if ($stock > 0): ?>
-                                <span class="badge bg-light text-accent px-3 py-2"><i class="fa-solid fa-box-open me-1"></i>Còn <?= $stock ?> sản phẩm</span>
+                            <?php if ($activeStock > 0): ?>
+                                <span id="stock-status-badge" class="badge bg-light text-accent px-3 py-2">
+                                    <i class="fa-solid fa-box-open me-1"></i>Còn <?= $activeStock ?> sản phẩm<?= $hasPerSizeStock && $defaultSize !== '' ? ' (Size ' . $e($defaultSize) . ')' : '' ?>
+                                </span>
                             <?php else: ?>
-                                <span class="badge stock-out-badge px-3 py-2"><i class="fa-solid fa-ban me-1"></i>Tạm hết hàng</span>
+                                <span id="stock-status-badge" class="badge stock-out-badge px-3 py-2">
+                                    <i class="fa-solid fa-ban me-1"></i><?= $hasPerSizeStock && $defaultSize !== '' ? 'Size ' . $e($defaultSize) . ' tạm hết hàng' : 'Tạm hết hàng' ?>
+                                </span>
                             <?php endif; ?>
                         </div>
                         <a href="#reviews-section" class="rating-mini">
@@ -82,10 +98,25 @@ $userReview = $review_data['user_review'] ?? null;
                     <!-- Chọn Size -->
                     <?php if (!empty($size_options)): ?>
                     <div class="mb-3">
-                        <div class="small fw-bold text-muted mb-2">Chọn Size: <span class="text-dark" id="selected-size-label"><?= $e($size_options[0]) ?></span></div>
+                        <div class="small fw-bold text-muted mb-2">Chọn Size: <span class="text-dark" id="selected-size-label"><?= $e($defaultSize) ?></span></div>
                         <div class="d-flex flex-wrap gap-2" id="size-selector">
-                            <?php foreach ($size_options as $idx => $sz): ?>
-                                <button type="button" class="variant-chip <?= $idx === 0 ? 'active' : '' ?>" data-size="<?= $e($sz) ?>" onclick="selectSize(this)"><?= $e($sz) ?></button>
+                            <?php foreach ($size_options as $sz):
+                                $szStock = $hasPerSizeStock ? (int) ($sizeStocks[$sz] ?? 0) : $stock;
+                                $isOut = $hasPerSizeStock && $szStock <= 0;
+                                $isActive = $sz === $defaultSize;
+                            ?>
+                                <button
+                                    type="button"
+                                    class="variant-chip <?= $isActive ? 'active' : '' ?> <?= $isOut ? 'variant-out' : '' ?>"
+                                    data-size="<?= $e($sz) ?>"
+                                    data-stock="<?= $szStock ?>"
+                                    onclick="selectSize(this)"
+                                >
+                                    <?= $e($sz) ?>
+                                    <?php if ($hasPerSizeStock): ?>
+                                        <span class="variant-stock-tag"><?= $szStock > 0 ? '(' . $szStock . ')' : '(Hết)' ?></span>
+                                    <?php endif; ?>
+                                </button>
                             <?php endforeach; ?>
                         </div>
                     </div>
@@ -112,13 +143,13 @@ $userReview = $review_data['user_review'] ?? null;
 
                     <div class="d-flex flex-wrap gap-2 mt-4">
                         <div class="quantity-input" style="width: 96px;">
-                            <input type="number" id="qty-input" class="form-control py-3 text-center fw-bold" value="1" min="1" max="<?= max(1, $stock) ?>" <?= $stock <= 0 ? 'disabled' : '' ?>>
+                            <input type="number" id="qty-input" class="form-control py-3 text-center fw-bold" value="1" min="1" max="<?= max(1, $activeStock) ?>" <?= $activeStock <= 0 ? 'disabled' : '' ?>>
                         </div>
-                        <button type="button" class="btn btn-outline-dark py-3 px-3 flex-grow-1 fw-bold" <?= $stock <= 0 ? 'disabled style="opacity:.55;cursor:not-allowed;"' : '' ?> data-id="<?= $pid ?>" data-name="<?= $e($p['name']) ?>" onclick="addToCart(Number(this.dataset.id), this.dataset.name)">
+                        <button type="button" id="btn-add-to-cart" class="btn btn-outline-dark py-3 px-3 flex-grow-1 fw-bold" <?= $activeStock <= 0 ? 'disabled style="opacity:.55;cursor:not-allowed;"' : '' ?> data-id="<?= $pid ?>" data-name="<?= $e($p['name']) ?>" onclick="addToCart(Number(this.dataset.id), this.dataset.name)">
                             <i class="fa-solid fa-cart-plus me-2"></i> Thêm vào giỏ
                         </button>
-                        <button type="button" class="btn-buy flex-grow-1" <?= $stock <= 0 ? 'disabled style="opacity:.55;cursor:not-allowed;"' : '' ?> data-id="<?= $pid ?>" data-name="<?= $e($p['name']) ?>" onclick="orderNow(Number(this.dataset.id), this.dataset.name)">
-                            <i class="fa-solid fa-bag-shopping me-2"></i> <?= $stock > 0 ? 'Đặt hàng ngay' : 'Hết hàng' ?>
+                        <button type="button" id="btn-order-now" class="btn-buy flex-grow-1" <?= $activeStock <= 0 ? 'disabled style="opacity:.55;cursor:not-allowed;"' : '' ?> data-id="<?= $pid ?>" data-name="<?= $e($p['name']) ?>" onclick="orderNow(Number(this.dataset.id), this.dataset.name)">
+                            <i class="fa-solid fa-bag-shopping me-2"></i> <span id="btn-order-now-label"><?= $activeStock > 0 ? 'Đặt hàng ngay' : 'Hết hàng' ?></span>
                         </button>
                     </div>
                 </div>
@@ -283,8 +314,51 @@ $userReview = $review_data['user_review'] ?? null;
         Toolbar: { display: { left: ["infobar"], right: ["close"] } }
     });
 
-    let selectedSize = <?= json_encode($size_options[0] ?? '') ?>;
+    const hasPerSizeStock = <?= json_encode($hasPerSizeStock) ?>;
+    const sizeStocksMap = <?= json_encode($sizeStocks, JSON_UNESCAPED_UNICODE) ?>;
+    let selectedSize = <?= json_encode($defaultSize) ?>;
     let selectedColor = <?= json_encode($color_options[0] ?? '') ?>;
+
+    function syncStockDisplayForSize(sizeName, stockCount) {
+        const badge = document.getElementById('stock-status-badge');
+        const qtyInput = document.getElementById('qty-input');
+        const addBtn = document.getElementById('btn-add-to-cart');
+        const buyBtn = document.getElementById('btn-order-now');
+        const buyLabel = document.getElementById('btn-order-now-label');
+
+        if (badge) {
+            if (stockCount > 0) {
+                badge.className = 'badge bg-light text-accent px-3 py-2';
+                const suffix = hasPerSizeStock && sizeName ? ` (Size ${sizeName})` : '';
+                badge.innerHTML = `<i class="fa-solid fa-box-open me-1"></i>Còn ${stockCount} sản phẩm${suffix}`;
+            } else {
+                badge.className = 'badge stock-out-badge px-3 py-2';
+                const text = hasPerSizeStock && sizeName ? `Size ${sizeName} tạm hết hàng` : 'Tạm hết hàng';
+                badge.innerHTML = `<i class="fa-solid fa-ban me-1"></i>${text}`;
+            }
+        }
+
+        if (qtyInput) {
+            qtyInput.max = String(Math.max(1, stockCount));
+            qtyInput.disabled = stockCount <= 0;
+            const curVal = parseInt(qtyInput.value, 10) || 1;
+            if (stockCount > 0 && curVal > stockCount) {
+                qtyInput.value = String(stockCount);
+            } else if (curVal < 1) {
+                qtyInput.value = '1';
+            }
+        }
+
+        [addBtn, buyBtn].forEach(el => {
+            if (!el) return;
+            el.disabled = stockCount <= 0;
+            el.style.opacity = stockCount <= 0 ? '.55' : '';
+            el.style.cursor = stockCount <= 0 ? 'not-allowed' : '';
+        });
+        if (buyLabel) {
+            buyLabel.textContent = stockCount > 0 ? 'Đặt hàng ngay' : 'Hết hàng';
+        }
+    }
 
     function selectSize(btn) {
         document.querySelectorAll('#size-selector .variant-chip').forEach(b => b.classList.remove('active'));
@@ -292,6 +366,11 @@ $userReview = $review_data['user_review'] ?? null;
         selectedSize = btn.dataset.size || '';
         const lbl = document.getElementById('selected-size-label');
         if (lbl) lbl.innerText = selectedSize;
+
+        if (hasPerSizeStock) {
+            const st = parseInt(btn.dataset.stock ?? sizeStocksMap[selectedSize] ?? '0', 10) || 0;
+            syncStockDisplayForSize(selectedSize, st);
+        }
     }
 
     function selectColor(btn) {

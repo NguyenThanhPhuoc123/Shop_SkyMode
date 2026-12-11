@@ -78,6 +78,7 @@ final class ProductController
                 'color' => $request->input('color', ''),
                 'description' => $request->input('description', ''),
                 'stock_quantity' => $request->input('stock_quantity', 0),
+                'size_stocks' => $request->input('size_stocks', []),
             ],
             $request->file('main_image'),
             $request->file('demo_images'),

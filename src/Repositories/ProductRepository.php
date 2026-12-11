@@ -21,10 +21,16 @@ final class ProductRepository
      */
     public function latest(int $limit = 8): array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM products ORDER BY created_at DESC LIMIT ?');
+        $stmt = $this->pdo->prepare(
+            'SELECT p.*, c.name AS cat_name, c.gender AS cat_gender
+             FROM products p
+             LEFT JOIN categories c ON p.category_id = c.id
+             ORDER BY p.created_at DESC, p.id DESC
+             LIMIT ?',
+        );
         $stmt->bindValue(1, $limit, PDO::PARAM_INT);
         $stmt->execute();
-        return $stmt->fetchAll();
+        return $this->attachSizeStocks($stmt->fetchAll());
     }
 
     /**
@@ -163,7 +169,7 @@ final class ProductRepository
         $stmt->execute();
 
         return [
-            'items' => $stmt->fetchAll(),
+            'items' => $this->attachSizeStocks($stmt->fetchAll()),
             'total' => $total,
         ];
     }
@@ -176,7 +182,11 @@ final class ProductRepository
         $stmt = $this->pdo->prepare('SELECT * FROM products WHERE id = ? LIMIT 1');
         $stmt->execute([$id]);
         $row = $stmt->fetch();
-        return is_array($row) ? $row : null;
+        if (!is_array($row)) {
+            return null;
+        }
+        $row['size_stocks'] = $this->getSizeStocks($id);
+        return $row;
     }
 
     /**
@@ -193,7 +203,120 @@ final class ProductRepository
         );
         $stmt->execute([$slug]);
         $row = $stmt->fetch();
-        return is_array($row) ? $row : null;
+        if (!is_array($row)) {
+            return null;
+        }
+        $row['size_stocks'] = $this->getSizeStocks((int) $row['id']);
+        return $row;
+    }
+
+    /**
+     * @return array<string, int> Map size_name => stock_quantity
+     */
+    public function getSizeStocks(int $productId): array
+    {
+        if ($productId <= 0) {
+            return [];
+        }
+        $stmt = $this->pdo->prepare(
+            'SELECT size_name, stock_quantity FROM product_size_stocks WHERE product_id = ? ORDER BY id ASC',
+        );
+        $stmt->execute([$productId]);
+
+        $map = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $name = trim((string) ($row['size_name'] ?? ''));
+            if ($name !== '') {
+                $map[$name] = max(0, (int) ($row['stock_quantity'] ?? 0));
+            }
+        }
+        return $map;
+    }
+
+    /**
+     * @param array<int, int> $productIds
+     * @return array<int, array<string, int>>
+     */
+    public function getSizeStocksForProducts(array $productIds): array
+    {
+        $cleanIds = array_values(
+            array_unique(array_filter(array_map('intval', $productIds), static fn(int $id): bool => $id > 0)),
+        );
+        if ($cleanIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($cleanIds), '?'));
+        $stmt = $this->pdo->prepare(
+            "SELECT product_id, size_name, stock_quantity
+             FROM product_size_stocks
+             WHERE product_id IN ({$placeholders})
+             ORDER BY id ASC",
+        );
+        $stmt->execute($cleanIds);
+
+        $grouped = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $pid = (int) ($row['product_id'] ?? 0);
+            $name = trim((string) ($row['size_name'] ?? ''));
+            if ($pid > 0 && $name !== '') {
+                $grouped[$pid][$name] = max(0, (int) ($row['stock_quantity'] ?? 0));
+            }
+        }
+        return $grouped;
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $products
+     * @return array<int, array<string, mixed>>
+     */
+    private function attachSizeStocks(array $products): array
+    {
+        if ($products === []) {
+            return [];
+        }
+        $ids = array_map(static fn(array $p): int => (int) ($p['id'] ?? 0), $products);
+        $grouped = $this->getSizeStocksForProducts($ids);
+
+        return array_map(static function (array $p) use ($grouped): array {
+            $pid = (int) ($p['id'] ?? 0);
+            $p['size_stocks'] = $grouped[$pid] ?? [];
+            return $p;
+        }, $products);
+    }
+
+    /**
+     * Đồng bộ bảng tồn kho theo từng size và cập nhật tổng tồn kho trên bảng products.
+     *
+     * @param array<string, int> $sizeStocks
+     */
+    public function syncSizeStocks(int $productId, array $sizeStocks): int
+    {
+        $del = $this->pdo->prepare('DELETE FROM product_size_stocks WHERE product_id = ?');
+        $del->execute([$productId]);
+
+        if ($sizeStocks === []) {
+            return 0;
+        }
+
+        $ins = $this->pdo->prepare(
+            'INSERT INTO product_size_stocks (product_id, size_name, stock_quantity) VALUES (?, ?, ?)',
+        );
+        $total = 0;
+        foreach ($sizeStocks as $sizeName => $qty) {
+            $cleanName = trim((string) $sizeName);
+            if ($cleanName === '') {
+                continue;
+            }
+            $safeQty = max(0, (int) $qty);
+            $ins->execute([$productId, $cleanName, $safeQty]);
+            $total += $safeQty;
+        }
+
+        $upd = $this->pdo->prepare('UPDATE products SET stock_quantity = ? WHERE id = ?');
+        $upd->execute([$total, $productId]);
+
+        return $total;
     }
 
     /**

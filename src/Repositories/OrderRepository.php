@@ -35,34 +35,95 @@ final class OrderRepository
         $this->pdo->beginTransaction();
 
         try {
-            // 1. Kiểm tra & trừ tồn kho theo từng sản phẩm (gom tổng số lượng nếu mua nhiều size cùng 1 sản phẩm)
-            $qtyByProduct = [];
+            // 1. Kiểm tra & trừ tồn kho theo từng sản phẩm và từng Size (khóa dòng FOR UPDATE tránh bán vượt kho)
+            $grouped = [];
             foreach ($cartItems as $item) {
                 $pid = (int) $item['product_id'];
-                $qtyByProduct[$pid] = ($qtyByProduct[$pid] ?? 0) + (int) $item['quantity'];
+                $sizeKey = trim((string) ($item['size'] ?? ''));
+                $qty = max(1, (int) $item['quantity']);
+                $grouped[$pid]['total'] = ($grouped[$pid]['total'] ?? 0) + $qty;
+                $grouped[$pid]['by_size'][$sizeKey] = ($grouped[$pid]['by_size'][$sizeKey] ?? 0) + $qty;
             }
 
-            $lockStmt = $this->pdo->prepare('SELECT id, name, stock_quantity FROM products WHERE id = ? FOR UPDATE');
-            $deductStmt = $this->pdo->prepare('UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ?');
+            $lockProdStmt = $this->pdo->prepare(
+                'SELECT id, name, stock_quantity FROM products WHERE id = ? FOR UPDATE',
+            );
+            $lockSizesStmt = $this->pdo->prepare(
+                'SELECT id, size_name, stock_quantity FROM product_size_stocks WHERE product_id = ? ORDER BY id ASC FOR UPDATE',
+            );
+            $deductProdStmt = $this->pdo->prepare(
+                'UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ?',
+            );
+            $deductSizeStmt = $this->pdo->prepare(
+                'UPDATE product_size_stocks SET stock_quantity = stock_quantity - ? WHERE id = ?',
+            );
+            $syncTotalStmt = $this->pdo->prepare(
+                'UPDATE products
+                 SET stock_quantity = COALESCE((SELECT SUM(stock_quantity) FROM product_size_stocks WHERE product_id = ?), 0)
+                 WHERE id = ?',
+            );
 
-            foreach ($qtyByProduct as $pid => $neededQty) {
-                $lockStmt->execute([$pid]);
-                $prod = $lockStmt->fetch();
+            foreach ($grouped as $pid => $info) {
+                $lockProdStmt->execute([$pid]);
+                $prod = $lockProdStmt->fetch();
                 if (!is_array($prod)) {
                     throw new \RuntimeException('Sản phẩm không còn tồn tại trong hệ thống.');
                 }
-                $available = (int) ($prod['stock_quantity'] ?? 0);
-                if ($available < $neededQty) {
-                    throw new \RuntimeException(
-                        sprintf(
-                            'Sản phẩm "%s" chỉ còn %d sản phẩm trong kho (bạn đang chọn %d).',
-                            (string) $prod['name'],
-                            $available,
-                            $neededQty,
-                        ),
-                    );
+
+                $lockSizesStmt->execute([$pid]);
+                $sizeRows = $lockSizesStmt->fetchAll();
+
+                if ($sizeRows !== []) {
+                    $sizeMap = [];
+                    foreach ($sizeRows as $sr) {
+                        $norm = mb_strtolower(trim((string) $sr['size_name']), 'UTF-8');
+                        $sizeMap[$norm] = $sr;
+                    }
+
+                    foreach ($info['by_size'] as $sizeName => $neededQty) {
+                        $normReq = mb_strtolower($sizeName, 'UTF-8');
+                        $targetRow = $normReq !== '' ? $sizeMap[$normReq] ?? null : $sizeRows[0];
+                        if ($targetRow === null) {
+                            throw new \RuntimeException(
+                                sprintf(
+                                    'Sản phẩm "%s" hiện không còn phân loại Size %s.',
+                                    (string) $prod['name'],
+                                    $sizeName,
+                                ),
+                            );
+                        }
+
+                        $available = (int) ($targetRow['stock_quantity'] ?? 0);
+                        if ($available < $neededQty) {
+                            throw new \RuntimeException(
+                                sprintf(
+                                    'Sản phẩm "%s" (Size %s) chỉ còn %d sản phẩm trong kho (bạn đang chọn %d).',
+                                    (string) $prod['name'],
+                                    (string) $targetRow['size_name'],
+                                    $available,
+                                    $neededQty,
+                                ),
+                            );
+                        }
+                        $deductSizeStmt->execute([$neededQty, (int) $targetRow['id']]);
+                    }
+
+                    $syncTotalStmt->execute([$pid, $pid]);
+                } else {
+                    $neededQty = (int) $info['total'];
+                    $available = (int) ($prod['stock_quantity'] ?? 0);
+                    if ($available < $neededQty) {
+                        throw new \RuntimeException(
+                            sprintf(
+                                'Sản phẩm "%s" chỉ còn %d sản phẩm trong kho (bạn đang chọn %d).',
+                                (string) $prod['name'],
+                                $available,
+                                $neededQty,
+                            ),
+                        );
+                    }
+                    $deductProdStmt->execute([$neededQty, $pid]);
                 }
-                $deductStmt->execute([$neededQty, $pid]);
             }
 
             // 2. Tạo đơn hàng
@@ -274,21 +335,56 @@ final class OrderRepository
 
     private function restoreStockForOrder(int $orderId): void
     {
-        $details = $this->getDetails($orderId);
-        $stmt = $this->pdo->prepare('UPDATE products SET stock_quantity = stock_quantity + ? WHERE id = ?');
-        foreach ($details as $d) {
-            $stmt->execute([(int) $d['quantity'], (int) $d['product_id']]);
-        }
+        $this->adjustStockForOrder($orderId, true);
     }
 
     private function deductStockForOrder(int $orderId): void
     {
+        $this->adjustStockForOrder($orderId, false);
+    }
+
+    private function adjustStockForOrder(int $orderId, bool $isRestore): void
+    {
         $details = $this->getDetails($orderId);
-        $stmt = $this->pdo->prepare(
-            'UPDATE products SET stock_quantity = GREATEST(0, stock_quantity - ?) WHERE id = ?',
+        $hasSizesStmt = $this->pdo->prepare('SELECT COUNT(*) FROM product_size_stocks WHERE product_id = ?');
+        $sizeUpdateStmt = $this->pdo->prepare(
+            $isRestore
+                ? 'UPDATE product_size_stocks SET stock_quantity = stock_quantity + ? WHERE product_id = ? AND LOWER(size_name) = LOWER(?)'
+                : 'UPDATE product_size_stocks SET stock_quantity = GREATEST(0, stock_quantity - ?) WHERE product_id = ? AND LOWER(size_name) = LOWER(?)',
         );
+        $syncTotalStmt = $this->pdo->prepare(
+            'UPDATE products
+             SET stock_quantity = COALESCE((SELECT SUM(stock_quantity) FROM product_size_stocks WHERE product_id = ?), 0)
+             WHERE id = ?',
+        );
+        $prodStmt = $this->pdo->prepare(
+            $isRestore
+                ? 'UPDATE products SET stock_quantity = stock_quantity + ? WHERE id = ?'
+                : 'UPDATE products SET stock_quantity = GREATEST(0, stock_quantity - ?) WHERE id = ?',
+        );
+
+        $affectedSizeProducts = [];
         foreach ($details as $d) {
-            $stmt->execute([(int) $d['quantity'], (int) $d['product_id']]);
+            $pid = (int) $d['product_id'];
+            $qty = max(0, (int) $d['quantity']);
+            $selectedSize = trim((string) ($d['selected_size'] ?? ''));
+            if ($pid <= 0 || $qty <= 0) {
+                continue;
+            }
+
+            $hasSizesStmt->execute([$pid]);
+            $hasSizeStocks = (int) $hasSizesStmt->fetchColumn() > 0;
+
+            if ($hasSizeStocks && $selectedSize !== '') {
+                $sizeUpdateStmt->execute([$qty, $pid, $selectedSize]);
+                $affectedSizeProducts[$pid] = true;
+            } else {
+                $prodStmt->execute([$qty, $pid]);
+            }
+        }
+
+        foreach (array_keys($affectedSizeProducts) as $pid) {
+            $syncTotalStmt->execute([$pid, $pid]);
         }
     }
 

@@ -934,6 +934,22 @@ img {
   border-color: var(--accent);
   color: #fff;
 }
+.variant-chip.variant-out {
+  background: #f8fafc;
+  color: #98a2b3;
+  border-style: dashed;
+}
+.variant-chip.variant-out.active {
+  background: #fff1f3;
+  border-color: #fda4af;
+  color: #d92d20;
+}
+.variant-stock-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  opacity: 0.85;
+  margin-left: 5px;
+}
 .coupon-pill {
   display: inline-flex;
   align-items: center;

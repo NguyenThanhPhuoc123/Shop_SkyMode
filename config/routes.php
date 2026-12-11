@@ -114,6 +114,8 @@ return static function (Router $router): void {
     // AI Chatbot API
     $router->post('/api/chat', [ChatController::class, 'reply']);
     $router->post('/chat_api.php', [ChatController::class, 'reply']);
+    $router->get('/api/chat/history', [ChatController::class, 'history']);
+    $router->post('/api/chat/clear', [ChatController::class, 'clear']);
 
     // Admin routes (protected by AdminMiddleware)
     $admin = [AdminMiddleware::class];

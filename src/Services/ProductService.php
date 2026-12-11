@@ -485,6 +485,70 @@ final class ProductService
     }
 
     /**
+     * Chia đều tổng tồn kho ban đầu cho từng Size (phần dư ưu tiên cộng vào các size đầu tiên).
+     *
+     * @param array<int, string> $sizes
+     * @return array<string, int>
+     */
+    public static function distributeStockAcrossSizes(array $sizes, int $totalStock): array
+    {
+        $cleanSizes = array_values(array_filter(array_map('trim', $sizes), static fn(string $s): bool => $s !== ''));
+        if ($cleanSizes === []) {
+            return [];
+        }
+
+        $safeTotal = max(0, $totalStock);
+        $count = count($cleanSizes);
+        $base = intdiv($safeTotal, $count);
+        $remainder = $safeTotal % $count;
+
+        $result = [];
+        foreach ($cleanSizes as $idx => $sz) {
+            $result[$sz] = $base + ($idx < $remainder ? 1 : 0);
+        }
+        return $result;
+    }
+
+    /**
+     * Chuẩn hóa dữ liệu tồn kho từng size từ form Admin.
+     *
+     * @param array<int, string> $sizes
+     * @param mixed $rawSizeStocks
+     * @return array<string, int>
+     */
+    public static function normalizeSizeStocksInput(
+        array $sizes,
+        mixed $rawSizeStocks,
+        int $fallbackTotalStock = 0,
+    ): array {
+        $cleanSizes = array_values(array_filter(array_map('trim', $sizes), static fn(string $s): bool => $s !== ''));
+        if ($cleanSizes === []) {
+            return [];
+        }
+
+        $parsedMap = [];
+        if (is_array($rawSizeStocks)) {
+            foreach ($rawSizeStocks as $k => $v) {
+                $key = mb_strtolower(trim((string) $k), 'UTF-8');
+                if ($key !== '' && $v !== '' && $v !== null) {
+                    $parsedMap[$key] = max(0, (int) $v);
+                }
+            }
+        }
+
+        if ($parsedMap === []) {
+            return self::distributeStockAcrossSizes($cleanSizes, $fallbackTotalStock);
+        }
+
+        $result = [];
+        foreach ($cleanSizes as $sz) {
+            $norm = mb_strtolower($sz, 'UTF-8');
+            $result[$sz] = $parsedMap[$norm] ?? 0;
+        }
+        return $result;
+    }
+
+    /**
      * @param array<string, mixed> $input
      * @param array<string, mixed>|null $mainImageFile
      * @param array<string, mixed>|null $demoImageFiles
@@ -494,7 +558,11 @@ final class ProductService
         $id = (int) ($input['id'] ?? 0);
         $cleanPrice = (float) (preg_replace('/[^0-9]/', '', (string) ($input['price'] ?? '0')) ?: '0');
         $discountPercent = max(0, min(90, (int) ($input['discount_percent'] ?? 0)));
-        $stockQty = max(0, (int) ($input['stock_quantity'] ?? 0));
+        $rawSize = (string) ($input['size'] ?? '');
+        $sizes = self::parseOptions($rawSize, true);
+        $fallbackStock = max(0, (int) ($input['stock_quantity'] ?? 0));
+        $sizeStocks = self::normalizeSizeStocksInput($sizes, $input['size_stocks'] ?? null, $fallbackStock);
+        $stockQty = $sizeStocks !== [] ? array_sum($sizeStocks) : $fallbackStock;
 
         $data = [
             'category_id' => !empty($input['category_id']) ? (int) $input['category_id'] : null,
@@ -502,7 +570,7 @@ final class ProductService
             'slug' => (string) ($input['slug'] ?? ''),
             'price' => $cleanPrice,
             'discount_percent' => $discountPercent,
-            'size' => (string) ($input['size'] ?? ''),
+            'size' => $rawSize,
             'color' => (string) ($input['color'] ?? ''),
             'description' => (string) ($input['description'] ?? ''),
             'stock_quantity' => $stockQty,
@@ -519,6 +587,8 @@ final class ProductService
             $productId = $this->products->create($data);
             Session::set('success', 'Thêm thành công!');
         }
+
+        $this->products->syncSizeStocks($productId, $sizeStocks);
 
         foreach ($this->uploads->storeMultiple($demoImageFiles) as $demoPath) {
             $this->products->addImage($productId, $demoPath);

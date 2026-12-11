@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Models\Coupon;
+use App\Services\ChatService;
 use App\Services\FlashSaleService;
 use App\Services\ProductService;
 use RuntimeException;
@@ -200,6 +201,92 @@ final class Group1FeatureUnitTest
             'Co-purchased item should be labeled accordingly',
         );
         $this->assertSame(4, $ids[2], 'Same category out-of-stock item still beats totally unrelated item');
+    }
+
+    public function testSizeStockDistributionAndNormalization(): void
+    {
+        $dist = ProductService::distributeStockAcrossSizes(['S', 'M', 'L'], 10);
+        $this->assertSame(
+            ['S' => 4, 'M' => 3, 'L' => 3],
+            $dist,
+            'Remainder should distribute left-to-right across sizes',
+        );
+
+        $normalized = ProductService::normalizeSizeStocksInput(
+            ['S', 'M', 'L'],
+            ['s' => '5', 'm' => '0', 'l' => '12'],
+            20,
+        );
+        $this->assertSame(
+            ['S' => 5, 'M' => 0, 'L' => 12],
+            $normalized,
+            'Per-size stock input should normalize case-insensitively',
+        );
+
+        $fallback = ProductService::normalizeSizeStocksInput(['38', '39', '40'], [], 9);
+        $this->assertSame(
+            ['38' => 3, '39' => 3, '40' => 3],
+            $fallback,
+            'Empty size_stocks input should distribute fallback stock evenly',
+        );
+    }
+
+    public function testChatServiceValidationHistoryAndFallback(): void
+    {
+        $chat = new ChatService();
+        $chat->clearHistory();
+        $this->assertSame([], $chat->history(), 'History should be empty after clearHistory');
+
+        $emptyRes = $chat->ask('   ');
+        $this->assertSame(400, $emptyRes['status'], 'Blank chat message should return 400');
+
+        $tooLongMsg = str_repeat('a', ChatService::MAX_MESSAGE_LENGTH + 1);
+        $longRes = $chat->ask($tooLongMsg);
+        $this->assertSame(400, $longRes['status'], 'Message exceeding max length should return 400');
+
+        $catalog = [
+            'categories' => [['name' => 'ÁO NỮ', 'gender' => 'nu']],
+            'coupons' => [
+                [
+                    'code' => 'SKYMODE10',
+                    'discount_type' => 'percent',
+                    'discount_value' => '10',
+                    'min_order_amount' => '300000',
+                ],
+            ],
+            'flash_sale_active' => true,
+            'products' => [
+                [
+                    'name' => 'Áo Sơ-mi Test Sale',
+                    'slug' => 'ao-so-mi-test-sale',
+                    'cat_name' => 'ÁO NỮ',
+                    'price' => 500000,
+                    'discount_percent' => 30,
+                    'size' => 'S, M',
+                    'size_stocks' => ['S' => 0, 'M' => 4],
+                    'color' => 'Trắng',
+                    'description' => 'Áo sơ mi thoáng mát',
+                ],
+            ],
+        ];
+
+        $oosReply = $chat->buildStoreFallbackReply('Dự báo thời tiết hôm nay?', $catalog);
+        $this->assertSame(
+            true,
+            str_contains($oosReply, 'SkyMode là cửa hàng thời trang'),
+            'Fallback should politely reject out-of-scope weather queries',
+        );
+
+        $couponReply = $chat->buildStoreFallbackReply('Shop có mã giảm giá nào không?', $catalog);
+        $this->assertSame(true, str_contains($couponReply, 'SKYMODE10'), 'Fallback should list active coupon codes');
+
+        $saleReply = $chat->buildStoreFallbackReply('Hiện có sản phẩm nào giảm giá?', $catalog);
+        $this->assertSame(
+            true,
+            str_contains($saleReply, '350,000đ') && str_contains($saleReply, '/product-detail?slug=ao-so-mi-test-sale'),
+            'Fallback should show effective discounted price and product link',
+        );
+        $this->assertSame(true, str_contains($saleReply, 'size còn: M'), 'Fallback should list only in-stock sizes');
     }
 
     private function assertSame(mixed $expected, mixed $actual, string $message): void

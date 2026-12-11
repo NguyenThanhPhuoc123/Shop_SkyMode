@@ -193,6 +193,68 @@ final class CartServiceTest
         $this->assertSame(350000.0, $cart->totalAmount(), 'Remaining cart should be prodB');
     }
 
+    public function testPerSizeStockIsolationAndSameSizeColorSharing(): void
+    {
+        $cart = new CartService();
+        $cart->clear();
+
+        $product = [
+            'id' => 10,
+            'name' => 'Áo sơ mi phân size',
+            'price' => 400000,
+            'size' => 'S, M, L',
+            'color' => 'Trắng, Đen',
+            'main_image' => 'shirt.jpg',
+            'stock_quantity' => 5,
+            'size_stocks' => ['S' => 3, 'M' => 2, 'L' => 0],
+        ];
+
+        // Size L has 0 stock -> rejected even though total stock is 5
+        $resL = $cart->addProduct($product, 1, 'L', 'Trắng');
+        $this->assertSame(false, $resL['ok'], 'Out-of-stock size L must be rejected');
+
+        // Size M has 2 -> 1 White + 1 Black should succeed (shared size M stock)
+        $resM1 = $cart->addProduct($product, 1, 'M', 'Trắng');
+        $this->assertSame(true, $resM1['ok'], 'Adding 1x Size M White should succeed');
+        $resM2 = $cart->addProduct($product, 1, 'M', 'Đen');
+        $this->assertSame(true, $resM2['ok'], 'Adding 1x Size M Black should succeed up to Size M stock 2');
+
+        // Adding another Size M exceeds Size M stock (2), even though Size S still has 3
+        $resM3 = $cart->addProduct($product, 1, 'M', 'Trắng');
+        $this->assertSame(false, $resM3['ok'], 'Exceeding Size M stock must be rejected');
+
+        // Size S has independent stock of 3 -> adding 2 must succeed
+        $resS = $cart->addProduct($product, 2, 'S', 'Trắng');
+        $this->assertSame(true, $resS['ok'], 'Size S should have independent stock from Size M');
+
+        // Updating Size M qty up must fail; updating Size S qty +1 (to 3) must succeed
+        $keyM = CartService::makeKey(10, 'M', 'Trắng');
+        $updM = $cart->updateQuantity($keyM, 1, 2, true);
+        $this->assertSame(false, $updM['ok'], 'Updating Size M beyond 2 total across colors must fail');
+
+        $keyS = CartService::makeKey(10, 'S', 'Trắng');
+        $updS = $cart->updateQuantity($keyS, 1, 3, true);
+        $this->assertSame(true, $updS['ok'], 'Updating Size S up to 3 must succeed');
+
+        // Quick-add without explicit size skips exhausted first size and picks first in-stock size
+        $cart->clear();
+        $productExhaustedFirst = [
+            'id' => 11,
+            'name' => 'Áo hết size đầu',
+            'price' => 350000,
+            'size' => 'S, M',
+            'color' => 'Xanh',
+            'main_image' => 'shirt2.jpg',
+            'stock_quantity' => 2,
+            'size_stocks' => ['S' => 0, 'M' => 2],
+        ];
+        $quickRes = $cart->addProduct($productExhaustedFirst, 1);
+        $this->assertSame(true, $quickRes['ok'], 'Quick-add should pick in-stock Size M automatically');
+        $items = $cart->items();
+        $firstItem = reset($items);
+        $this->assertSame('M', $firstItem['size'] ?? '', 'Auto-resolved size must be first in-stock size M');
+    }
+
     private function assertSame(mixed $expected, mixed $actual, string $message): void
     {
         if ($expected !== $actual) {
