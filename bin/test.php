@@ -9,6 +9,7 @@ $testClasses = [
     Tests\Unit\Group1FeatureUnitTest::class,
     Tests\Unit\RouterTest::class,
     Tests\Feature\RouteAndMiddlewareTest::class,
+    Tests\Integration\RepositoryAndServiceIntegrationTest::class,
 ];
 
 $passed = 0;

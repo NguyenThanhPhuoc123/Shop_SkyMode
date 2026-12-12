@@ -140,8 +140,8 @@ final class ChatService
     private function buildPayload(string $model, string $systemPrompt, array $history, string $message): array
     {
         $generationConfig = [
-            'temperature' => 0.35,
-            'maxOutputTokens' => 600,
+            'temperature' => 0.15,
+            'maxOutputTokens' => 1536,
         ];
 
         // Giảm độ trễ thinking cho dòng Gemini 3.8 để phản hồi nhanh hơn
@@ -415,6 +415,7 @@ final class ChatService
             "Quy tắc trả lời:\n" .
             "- Trả lời bằng tiếng Việt, thân thiện, ngắn gọn (2-4 câu).\n" .
             "- Chỉ sử dụng thông tin sản phẩm, danh mục, giá cả, tồn kho từng size, mã giảm giá và chính sách trong dữ liệu bên dưới; tuyệt đối không tự bịa sản phẩm, giá hay mã giảm giá không có.\n" .
+            "- Khi đọc giá sản phẩm (ví dụ 209,300đ hoặc 299,000đ), phải giữ chính xác tuyệt đối từng chữ số, không tự nhân thêm hay bớt số 0.\n" .
             "- Nếu câu hỏi không liên quan đến thời trang/mua sắm tại SkyMode, hãy từ chối lịch sự và gợi ý khách xem sản phẩm của shop.\n" .
             '- Khi giới thiệu cụ thể một sản phẩm, hãy gắn liên kết Markdown dạng [Tên sản phẩm](/product-detail?slug=...) để khách bấm xem chi tiết.';
 

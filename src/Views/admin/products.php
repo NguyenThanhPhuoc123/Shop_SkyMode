@@ -246,6 +246,13 @@ function formatMoneyValue(value) {
     const raw = String(value || '').replace(/[^0-9]/g, '');
     return raw ? new Intl.NumberFormat('vi-VN').format(raw) : '';
 }
+function formatDbMoney(value) {
+    const num = Math.round(Number(value));
+    if (!Number.isFinite(num) || num <= 0) {
+        return formatMoneyValue(value);
+    }
+    return new Intl.NumberFormat('vi-VN').format(num);
+}
 function formatPriceInput(input) { input.value = formatMoneyValue(input.value); }
 function cleanPriceBeforeSubmit() {
     const price = document.getElementById('price');
@@ -387,7 +394,7 @@ function editProd(p) {
     document.getElementById('prod_id').value = p.id;
     document.getElementById('name').value = p.name;
     document.getElementById('slug').value = p.slug;
-    document.getElementById('price').value = formatMoneyValue(p.price);
+    document.getElementById('price').value = formatDbMoney(p.price);
     document.getElementById('discount_percent').value = p.discount_percent ?? 0;
     document.getElementById('size').value = p.size || '';
     document.getElementById('color').value = p.color || '';

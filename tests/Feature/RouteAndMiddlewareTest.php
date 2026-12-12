@@ -88,6 +88,53 @@ final class RouteAndMiddlewareTest
 
         $chatClearRes = $router->dispatch(new Request('POST', '/api/chat/clear', ''));
         $this->assertSame(200, $chatClearRes->status(), 'Chat clear endpoint should return 200');
+
+        // Verify key storefront & protected admin routes render without errors
+        foreach (
+            [
+                ['/', []],
+                ['/products', []],
+                ['/category', ['slug' => 'ao-nu']],
+                ['/product-detail', ['slug' => 'dam-midi-trang-xanh']],
+                ['/news', []],
+                ['/cart', []],
+                ['/register', []],
+            ]
+            as [$pubPath, $query]
+        ) {
+            $res = $router->dispatch(new Request('GET', $pubPath, '', $query));
+            $this->assertSame(200, $res->status(), "Public page {$pubPath} should return 200");
+        }
+
+        try {
+            Session::set('user', [
+                'id' => 1,
+                'full_name' => 'Test Admin',
+                'email' => 'admin@test.local',
+                'role' => 'admin',
+                'avatar' => 'default-avatar.png',
+            ]);
+            foreach (
+                [
+                    '/profile',
+                    '/wishlist',
+                    '/my-orders',
+                    '/admin',
+                    '/admin/categories',
+                    '/admin/products',
+                    '/admin/orders',
+                    '/admin/coupons',
+                    '/admin/news',
+                    '/admin/users',
+                ]
+                as $authPath
+            ) {
+                $res = $router->dispatch(new Request('GET', $authPath, ''));
+                $this->assertSame(200, $res->status(), "Authenticated page {$authPath} should return 200");
+            }
+        } finally {
+            Session::destroy();
+        }
     }
 
     public function testAllRegisteredControllersAndActionsExist(): void
