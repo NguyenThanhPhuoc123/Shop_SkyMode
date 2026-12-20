@@ -23,6 +23,13 @@
                         <div class="bg-dark text-white rounded-4 px-3 py-2 fw-bold">#<?= (int) $o['id'] ?></div>
                         <span class="status-pill <?= $st_class ?>"><?= $e($txt) ?></span>
                         <span class="badge bg-light text-accent"><i class="fa-regular fa-credit-card me-1"></i><?= $e(\App\Models\Order::paymentMethodLabel($o['payment_method'] ?? 'cod')) ?></span>
+                        <?php if (($o['payment_method'] ?? '') === 'bank_transfer'): ?>
+                            <?php if (($o['payment_status'] ?? 'unpaid') === 'paid'): ?>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fa-solid fa-check-double me-1"></i>Đã thanh toán</span>
+                            <?php elseif ($o['status'] === 'pending'): ?>
+                                <a href="<?= $e($url('/checkout/vietqr?order_id=' . (int) $o['id'])) ?>" class="badge bg-warning text-dark text-decoration-none"><i class="fa-solid fa-qrcode me-1"></i>Chờ quét mã — Thanh toán ngay</a>
+                            <?php endif; ?>
+                        <?php endif; ?>
                     </div>
                     <div class="text-sm-end">
                         <small class="text-muted d-block mb-1">

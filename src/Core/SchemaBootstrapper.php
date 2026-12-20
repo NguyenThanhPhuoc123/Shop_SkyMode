@@ -14,7 +14,7 @@ use Throwable;
  */
 final class SchemaBootstrapper
 {
-    private const VERSION_FLAG = 'schema_group1_v9.flag';
+    private const VERSION_FLAG = 'schema_group1_v10.flag';
 
     public static function ensure(bool $force = false): void
     {
@@ -58,6 +58,15 @@ final class SchemaBootstrapper
             'payment_method',
             "VARCHAR(50) NOT NULL DEFAULT 'cod' AFTER `discount_amount`",
         );
+        self::addColumnIfMissing(
+            $pdo,
+            'orders',
+            'payment_status',
+            "ENUM('unpaid','paid','expired') NOT NULL DEFAULT 'unpaid' AFTER `payment_method`",
+        );
+        self::addColumnIfMissing($pdo, 'orders', 'payment_ref', 'VARCHAR(64) NULL AFTER `payment_status`');
+        self::addColumnIfMissing($pdo, 'orders', 'payment_tx_id', 'VARCHAR(64) NULL AFTER `payment_ref`');
+        self::addColumnIfMissing($pdo, 'orders', 'paid_at', 'DATETIME NULL AFTER `payment_tx_id`');
 
         // 2b. Bổ sung cột phân loại giới tính (nam / nu / unisex) cho categories
         if (!self::hasColumn($pdo, 'categories', 'gender')) {

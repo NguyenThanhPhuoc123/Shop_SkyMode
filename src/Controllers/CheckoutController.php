@@ -8,10 +8,12 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Core\View;
+use App\Repositories\OrderRepository;
 use App\Services\CartService;
 use App\Services\CouponService;
 use App\Services\OrderService;
 use App\Services\ProductService;
+use App\Services\SePayService;
 
 final class CheckoutController
 {
@@ -151,18 +153,135 @@ final class CheckoutController
             return Response::redirect($request->url('/checkout'));
         }
 
+        $orderId = (int) ($result['order_id'] ?? 0);
+        $paymentMethod = (string) ($result['payment_method'] ?? 'cod');
+
+        // Bắt buộc chuyển khoản quét mã VietQR thật qua cổng SePay trước khi hoàn tất đơn
+        if ($paymentMethod === 'bank_transfer' && $orderId > 0) {
+            return Response::redirect($request->url('/checkout/vietqr?order_id=' . $orderId));
+        }
+
         Session::set('last_order_info', [
-            'order_id' => $result['order_id'] ?? null,
+            'order_id' => $orderId,
             'total_amount' => $result['total_amount'] ?? 0,
-            'payment_method' => $result['payment_method'] ?? 'cod',
+            'payment_method' => $paymentMethod,
+            'payment_status' => 'unpaid',
         ]);
 
         return Response::redirect($request->url('/order-success'));
     }
 
+    public function vietqr(Request $request): Response
+    {
+        $user = Session::user();
+        $orderId = (int) $request->query('order_id', 0);
+        if ($user === null || $orderId <= 0) {
+            return Response::redirect($request->url('/my-orders'));
+        }
+
+        $order = (new OrderRepository())->findById($orderId);
+        if ($order === null) {
+            return Response::redirect($request->url('/my-orders'));
+        }
+
+        $isAdmin = ($user['role'] ?? '') === 'admin';
+        if (!$isAdmin && (int) ($order['user_id'] ?? 0) !== (int) $user['id']) {
+            return Response::redirect($request->url('/my-orders'));
+        }
+
+        if ((string) ($order['payment_status'] ?? 'unpaid') === 'paid') {
+            return Response::redirect($request->url('/order-success?order_id=' . $orderId));
+        }
+
+        $sepay = new SePayService();
+        $paymentRef = trim((string) ($order['payment_ref'] ?? '')) ?: SePayService::referenceForOrder($orderId);
+
+        return View::render('shop/payment-vietqr', $request, [
+            'order' => $order,
+            'payment_ref' => $paymentRef,
+            'qr_url' => $sepay->qrImageUrl($orderId, (float) ($order['total_amount'] ?? 0)),
+            'bank_info' => $sepay->bankInfo(),
+            'remaining_seconds' => $sepay->remainingSeconds($order),
+        ]);
+    }
+
+    public function vietqrStatus(Request $request): Response
+    {
+        $user = Session::user();
+        $orderId = (int) $request->query('order_id', 0);
+        if ($user === null) {
+            return Response::json(['status' => 'unauthenticated', 'message' => 'Vui lòng đăng nhập.'], 401);
+        }
+        if ($orderId <= 0) {
+            return Response::json(['status' => 'error', 'message' => 'Mã đơn hàng không hợp lệ.'], 400);
+        }
+
+        $order = (new OrderRepository())->findById($orderId);
+        if ($order === null) {
+            return Response::json(['status' => 'error', 'message' => 'Không tìm thấy đơn hàng.'], 404);
+        }
+
+        $isAdmin = ($user['role'] ?? '') === 'admin';
+        if (!$isAdmin && (int) ($order['user_id'] ?? 0) !== (int) $user['id']) {
+            return Response::json(['status' => 'error', 'message' => 'Bạn không có quyền truy cập đơn hàng này.'], 403);
+        }
+
+        $force = (string) $request->query('force', '0') === '1';
+        $result = (new SePayService())->verifyOrderPayment($order, $force);
+
+        if (($result['status'] ?? '') === 'paid') {
+            $result['redirect_url'] = $request->url('/order-success?order_id=' . $orderId);
+        }
+
+        return Response::json($result);
+    }
+
+    public function sepayWebhook(Request $request): Response
+    {
+        $payload = $request->json();
+        if ($payload === []) {
+            $payload = $request->post();
+        }
+        $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? ($_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null);
+
+        $res = (new SePayService())->handleWebhook($payload, is_string($authHeader) ? $authHeader : null);
+
+        return Response::json(
+            ['success' => $res['ok'], 'message' => $res['message'], 'order_id' => $res['order_id'] ?? null],
+            $res['http_status'],
+        );
+    }
+
     public function success(Request $request): Response
     {
+        $user = Session::user();
+        $orderId = (int) $request->query('order_id', 0);
         $lastOrder = Session::pull('last_order_info', null);
+
+        if ($orderId > 0 && $user !== null) {
+            $order = (new OrderRepository())->findById($orderId);
+            $isAdmin = ($user['role'] ?? '') === 'admin';
+            if ($order !== null && ($isAdmin || (int) ($order['user_id'] ?? 0) === (int) $user['id'])) {
+                // Chặn bỏ qua bước quét mã VietQR khi đơn chưa được xác nhận thanh toán thật
+                if (
+                    (string) ($order['payment_method'] ?? '') === 'bank_transfer' &&
+                    (string) ($order['payment_status'] ?? 'unpaid') !== 'paid'
+                ) {
+                    return Response::redirect($request->url('/checkout/vietqr?order_id=' . $orderId));
+                }
+
+                $lastOrder = [
+                    'order_id' => (int) $order['id'],
+                    'total_amount' => (float) ($order['total_amount'] ?? 0),
+                    'payment_method' => (string) ($order['payment_method'] ?? 'cod'),
+                    'payment_status' => (string) ($order['payment_status'] ?? 'unpaid'),
+                    'payment_ref' => (string) ($order['payment_ref'] ?? ''),
+                    'payment_tx_id' => (string) ($order['payment_tx_id'] ?? ''),
+                    'paid_at' => (string) ($order['paid_at'] ?? ''),
+                ];
+            }
+        }
+
         return View::render('shop/order-success', $request, [
             'last_order' => is_array($lastOrder) ? $lastOrder : null,
         ]);

@@ -277,7 +277,7 @@
                         <div class="text-muted mb-1">Ngân hàng: <strong class="text-dark">MB Bank (Quân Đội)</strong></div>
                         <div class="text-muted mb-1">Số tài khoản: <strong class="text-accent">0971186973</strong> — Chủ TK: <strong class="text-dark">SKYMODE FASHION</strong></div>
                         <div class="text-muted mb-1">Số tiền: <strong class="text-accent" id="vietqr-amount-text"><?= number_format((float) $total_money) ?>đ</strong></div>
-                        <div class="text-muted">Sau khi bấm <strong>Đặt hàng</strong>, hệ thống sẽ cung cấp mã QR kèm mã đơn hàng chính thức để bạn đối soát.</div>
+                        <div class="text-muted">Sau khi bấm <strong>Đặt hàng</strong>, hệ thống chuyển sang cổng <strong>quét mã VietQR xác thực tự động (SePay)</strong> kèm mã giao dịch riêng. Đơn hàng chỉ hoàn tất thanh toán khi ngân hàng xác nhận tiền đã vào tài khoản.</div>
                     </div>
                 </div>
             </div>

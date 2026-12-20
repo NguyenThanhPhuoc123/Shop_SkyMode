@@ -8,6 +8,7 @@ use App\Models\Coupon;
 use App\Services\ChatService;
 use App\Services\FlashSaleService;
 use App\Services\ProductService;
+use App\Services\SePayService;
 use RuntimeException;
 
 final class Group1FeatureUnitTest
@@ -287,6 +288,55 @@ final class Group1FeatureUnitTest
             'Fallback should show effective discounted price and product link',
         );
         $this->assertSame(true, str_contains($saleReply, 'size còn: M'), 'Fallback should list only in-stock sizes');
+    }
+
+    public function testSePayTransactionMatchingAndBoundarySafety(): void
+    {
+        $txs = [
+            // Outgoing transfer must be ignored
+            [
+                'id' => 'TX-OUT',
+                'transferType' => 'out',
+                'amount_in' => 250000,
+                'transaction_content' => 'SKYMODEDH12',
+                'transaction_date' => '2026-12-20 20:00:00',
+            ],
+            // Underpayment must be rejected
+            [
+                'id' => 'TX-UNDER',
+                'transferType' => 'in',
+                'amount_in' => 249000,
+                'transaction_content' => 'SKYMODEDH12',
+                'transaction_date' => '2026-12-20 20:01:00',
+            ],
+            // Different order ID sharing prefix (SKYMODEDH120 vs SKYMODEDH12) must NOT match
+            [
+                'id' => 'TX-OTHER',
+                'transferType' => 'in',
+                'amount_in' => 250000,
+                'transaction_content' => 'MBVCB SKYMODEDH120 FT261220',
+                'transaction_date' => '2026-12-20 20:02:00',
+            ],
+        ];
+
+        $this->assertSame(
+            null,
+            SePayService::matchTransaction($txs, 'SKYMODEDH12', 250000),
+            'Outgoing, underpaid, and prefix-colliding transactions must not verify payment',
+        );
+
+        // Real incoming transfer with bank formatting (spaces/hyphens/lowercase) should match cleanly
+        $txs[] = [
+            'id' => 'TX-REAL-999',
+            'transferType' => 'in',
+            'amount_in' => 254150,
+            'transaction_content' => 'MBVCB.123456.chuyen tien skymode-dh-12',
+            'transaction_date' => '2026-12-20 20:05:10',
+        ];
+
+        $matched = SePayService::matchTransaction($txs, 'SKYMODEDH12', 254150);
+        $this->assertSame(true, is_array($matched), 'Valid incoming bank transaction must match');
+        $this->assertSame('TX-REAL-999', $matched['id'] ?? '', 'Matched transaction ID should be returned');
     }
 
     private function assertSame(mixed $expected, mixed $actual, string $message): void

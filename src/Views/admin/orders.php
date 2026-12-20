@@ -69,6 +69,13 @@
                                 <td>
                                     <h6 class="fw-bold text-dark m-0"><?= number_format((float) $o['total_amount']) ?>đ</h6>
                                     <div class="small text-muted"><?= $e(\App\Models\Order::paymentMethodLabel($o['payment_method'] ?? 'cod')) ?></div>
+                                    <?php if (($o['payment_method'] ?? '') === 'bank_transfer'): ?>
+                                        <?php if (($o['payment_status'] ?? 'unpaid') === 'paid'): ?>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:.72rem;"><i class="fa-solid fa-check-double me-1"></i>Đã TT VietQR</span>
+                                        <?php else: ?>
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size:.72rem;"><i class="fa-regular fa-clock me-1"></i>Chưa TT VietQR</span>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
                                     <?php if (!empty($o['coupon_code'])): ?>
                                         <small class="text-success fw-bold"><i class="fa-solid fa-ticket me-1"></i><?= $e($o['coupon_code']) ?> (-<?= number_format((float) ($o['discount_amount'] ?? 0)) ?>đ)</small>
                                     <?php endif; ?>
