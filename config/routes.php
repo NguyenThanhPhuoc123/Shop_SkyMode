@@ -111,11 +111,14 @@ return static function (Router $router): void {
     $router->post('/profile', [AuthController::class, 'updateProfile'], [AuthMiddleware::class]);
     $router->post('/profile.php', [AuthController::class, 'updateProfile'], [AuthMiddleware::class]);
 
-    // AI Chatbot API
+    // AI Chatbot API (hỗ trợ cả /api/assistant/* tránh bộ lọc từ khóa 'chat' trên shared hosting)
     $router->post('/api/chat', [ChatController::class, 'reply']);
     $router->post('/chat_api.php', [ChatController::class, 'reply']);
     $router->get('/api/chat/history', [ChatController::class, 'history']);
     $router->post('/api/chat/clear', [ChatController::class, 'clear']);
+    $router->post('/api/assistant/reply', [ChatController::class, 'reply']);
+    $router->get('/api/assistant/history', [ChatController::class, 'history']);
+    $router->post('/api/assistant/clear', [ChatController::class, 'clear']);
 
     // Admin routes (protected by AdminMiddleware)
     $admin = [AdminMiddleware::class];

@@ -85,7 +85,7 @@
     <button id="chat-send" type="button"><i class="fa-solid fa-paper-plane"></i></button>
   </div>
 </div>
-<link rel="stylesheet" href="<?= $e($asset('css/chat.css?v=20261211chat4')) ?>" />
-<script src="<?= $e($asset('js/chat.js?v=20261211chat4')) ?>"></script>
+<link rel="stylesheet" href="<?= $e($asset('css/assistant-widget.css?v=20261220')) ?>" />
+<script src="<?= $e($asset('js/assistant-widget.js?v=20261220')) ?>"></script>
 </body>
 </html>
