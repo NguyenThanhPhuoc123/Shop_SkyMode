@@ -110,16 +110,15 @@ $addInfo = rawurlencode('SKYMODE DH' . $orderId);
 <div class="container my-4 my-md-5">
     <div class="sandbox-shell">
         <div class="sandbox-banner">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <span class="sandbox-badge">
-                    <i class="fa-solid fa-flask"></i> MÔI TRƯỜNG GIẢ LẬP SANDBOX (KHÔNG TRỪ TIỀN THẬT)
-                </span>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div>
+                    <h3 class="fw-bold mb-1"><?= $e($gatewayName) ?></h3>
+                    <div class="small opacity-75"><?= $e($provider) ?> • Ký số bảo mật HMAC-SHA256</div>
+                </div>
                 <span class="sandbox-timer">
                     <i class="fa-regular fa-clock"></i> <span id="sbx-countdown">15:00</span>
                 </span>
             </div>
-            <h3 class="fw-bold mb-1"><?= $e($gatewayName) ?></h3>
-            <div class="small opacity-75"><?= $e($provider) ?> • Ký số bảo mật HMAC-SHA256</div>
         </div>
 
         <div class="sandbox-card">

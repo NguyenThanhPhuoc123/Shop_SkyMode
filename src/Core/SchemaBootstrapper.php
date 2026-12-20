@@ -14,12 +14,13 @@ use Throwable;
  */
 final class SchemaBootstrapper
 {
-    private const VERSION_FLAG = 'schema_group1_v10.flag';
+    private const VERSION_FLAG = 'schema_group1_v11.flag';
 
     public static function ensure(bool $force = false): void
     {
         $cacheDir = (string) Config::get('app.paths.cache', dirname(__DIR__, 2) . '/storage/cache');
-        $flagFile = $cacheDir . '/' . self::VERSION_FLAG;
+        $dbKey = preg_replace('/[^a-zA-Z0-9_-]/', '_', (string) Config::get('database.database', 'default'));
+        $flagFile = $cacheDir . '/' . $dbKey . '_' . self::VERSION_FLAG;
 
         if (!$force && is_file($flagFile)) {
             return;
@@ -58,12 +59,22 @@ final class SchemaBootstrapper
             'payment_method',
             "VARCHAR(50) NOT NULL DEFAULT 'cod' AFTER `discount_amount`",
         );
-        self::addColumnIfMissing(
-            $pdo,
-            'orders',
-            'payment_status',
-            "ENUM('unpaid','paid','failed','refunded') NOT NULL DEFAULT 'unpaid' AFTER `payment_method`",
-        );
+        if (!self::hasColumn($pdo, 'orders', 'payment_status')) {
+            $pdo->exec(
+                "ALTER TABLE `orders` ADD COLUMN `payment_status` ENUM('unpaid','paid','failed','refunded','expired') NOT NULL DEFAULT 'unpaid' AFTER `payment_method`",
+            );
+        } else {
+            $colType = (string) $pdo
+                ->query(
+                    "SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'payment_status'",
+                )
+                ->fetchColumn();
+            if (!str_contains($colType, "'failed'")) {
+                $pdo->exec(
+                    "ALTER TABLE `orders` MODIFY COLUMN `payment_status` ENUM('unpaid','paid','failed','refunded','expired') NOT NULL DEFAULT 'unpaid'",
+                );
+            }
+        }
         self::addColumnIfMissing($pdo, 'orders', 'payment_transaction_id', 'VARCHAR(64) NULL AFTER `payment_status`');
         self::addColumnIfMissing($pdo, 'orders', 'paid_at', 'DATETIME NULL AFTER `payment_transaction_id`');
 
