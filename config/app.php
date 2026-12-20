@@ -26,12 +26,4 @@ return [
         'model' => Env::get('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
         'fallback_models' => ['gemini-3.8-flash', 'gemini-flash-latest'],
     ],
-    'sepay' => [
-        'api_token' => Env::get('SEPAY_API_TOKEN', ''),
-        'bank_code' => Env::get('SEPAY_BANK_CODE', 'MB'),
-        'account_number' => Env::get('SEPAY_ACCOUNT_NUMBER', '0971186973'),
-        'account_name' => Env::get('SEPAY_ACCOUNT_NAME', 'SKYMODE FASHION'),
-        'webhook_secret' => Env::get('SEPAY_WEBHOOK_SECRET', ''),
-        'timeout_minutes' => max(5, (int) Env::get('SEPAY_PAYMENT_TIMEOUT_MINUTES', '15')),
-    ],
 ];

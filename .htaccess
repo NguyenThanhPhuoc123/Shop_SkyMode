@@ -4,6 +4,10 @@
     # Chặn truy cập trực tiếp tệp nhạy cảm trên môi trường shared hosting
     RewriteRule ^(\.env|\.git|composer\.(json|lock)|package(-lock)?\.json) - [F,L,NC]
 
+    # Phục vụ trực tiếp ảnh tĩnh trong storage/uploads/ qua Apache (không chạy PHP, tránh giới hạn EP khi tải nhiều ảnh trên InfinityFree)
+    RewriteRule ^uploads/([^/]+\.(?:jpe?g|png|gif|webp|svg|ico|avif))$ storage/uploads/$1 [L,NC]
+
     RewriteCond %{REQUEST_URI} !/public/
+    RewriteCond %{REQUEST_URI} !/storage/uploads/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>

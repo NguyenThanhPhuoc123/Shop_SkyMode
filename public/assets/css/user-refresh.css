@@ -19,7 +19,7 @@ body {
   color: var(--text) !important;
   font-family: 'Times New Roman', Times, serif !important;
   font-size: 16px;
-  overflow-x: hidden !important;
+  overflow-x: clip !important;
 }
 a,
 a:hover,
@@ -47,6 +47,12 @@ img {
   padding: 12px 0 !important;
   border-bottom: 1px solid var(--line) !important;
   box-shadow: 0 10px 28px rgba(7, 95, 184, 0.06) !important;
+}
+.navbar.sticky-top {
+  position: -webkit-sticky !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 1035 !important;
 }
 .navbar .container {
   gap: 14px;
