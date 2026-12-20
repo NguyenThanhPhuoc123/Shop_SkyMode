@@ -14,7 +14,7 @@ use Throwable;
  */
 final class SchemaBootstrapper
 {
-    private const VERSION_FLAG = 'schema_group1_v6.flag';
+    private const VERSION_FLAG = 'schema_group1_v9.flag';
 
     public static function ensure(bool $force = false): void
     {
@@ -189,6 +189,41 @@ final class SchemaBootstrapper
                     $insertSize->execute([$pid, $sizeName, $qty]);
                 }
             }
+        }
+
+        // 8. Xóa bỏ toàn bộ danh mục Giày dép & Quần jeans cùng sản phẩm thuộc các danh mục này (idempotent)
+        $removedCatIds = $pdo
+            ->query(
+                "SELECT id FROM `categories`
+                 WHERE LOWER(`name`) LIKE '%giày%'
+                    OR LOWER(`slug`) LIKE '%giay%'
+                    OR LOWER(`name`) LIKE '%jean%'
+                    OR LOWER(`slug`) LIKE '%jean%'",
+            )
+            ->fetchAll(PDO::FETCH_COLUMN);
+        if ($removedCatIds !== []) {
+            $placeholders = implode(',', array_fill(0, count($removedCatIds), '?'));
+            $delProds = $pdo->prepare("DELETE FROM `products` WHERE `category_id` IN ({$placeholders})");
+            $delProds->execute($removedCatIds);
+            $delCats = $pdo->prepare("DELETE FROM `categories` WHERE `id` IN ({$placeholders})");
+            $delCats->execute($removedCatIds);
+        }
+
+        // 9. Đổi tên danh mục "ÁO POLO NAM" thành "ÁO NAM" (idempotent)
+        $hasAoNamSlug =
+            (int) $pdo->query("SELECT COUNT(*) FROM `categories` WHERE `slug` = 'ao-nam'")->fetchColumn() > 0;
+        if ($hasAoNamSlug) {
+            $pdo->exec(
+                "UPDATE `categories`
+                 SET `name` = 'ÁO NAM', `gender` = 'nam'
+                 WHERE LOWER(`name`) LIKE '%polo%nam%' OR LOWER(`slug`) IN ('polo', 'ao-polo-nam')",
+            );
+        } else {
+            $pdo->exec(
+                "UPDATE `categories`
+                 SET `name` = 'ÁO NAM', `slug` = 'ao-nam', `gender` = 'nam'
+                 WHERE LOWER(`name`) LIKE '%polo%nam%' OR LOWER(`slug`) IN ('polo', 'ao-polo-nam')",
+            );
         }
     }
 

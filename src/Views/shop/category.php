@@ -17,6 +17,18 @@
     <div class="row g-4">
         <div class="col-lg-3">
             <?php $groups = $category_groups ?? ['nam' => [], 'nu' => [], 'unisex' => []]; ?>
+            <button
+                class="mobile-filter-toggle d-lg-none mb-3"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#mobileCategoryFilter"
+                aria-expanded="false"
+                aria-controls="mobileCategoryFilter"
+            >
+                <span><i class="fa-solid fa-sliders me-2 text-accent"></i>Danh mục &amp; lọc theo giá</span>
+                <i class="fa-solid fa-chevron-down filter-chevron text-muted"></i>
+            </button>
+            <div class="collapse d-lg-block" id="mobileCategoryFilter">
             <div class="filter-sidebar">
                 <h6 class="fw-bold mb-3"><i class="fa-solid fa-layer-group me-2 text-accent"></i>Danh mục Nam / Nữ</h6>
 
@@ -93,10 +105,11 @@
                     <button type="submit" class="btn btn-main w-100 py-3 fw-bold small">Áp dụng lọc</button>
                 </form>
             </div>
+            </div>
         </div>
 
         <div class="col-lg-9">
-            <div class="row g-4">
+            <div class="row g-2 g-sm-3 g-lg-4">
                 <?php if (empty($products)): ?>
                     <div class="col-12 text-center py-5">
                         <i class="fa-solid fa-face-frown fa-3x text-muted mb-3"></i>
@@ -112,7 +125,7 @@
                     $salePrice = \App\Services\ProductService::effectivePrice($p);
                     $rev = $review_summaries[$pid] ?? null;
                 ?>
-                <div class="col-md-4">
+                <div class="col-6 col-md-4">
                     <div class="card prod-card h-100">
                         <div class="img-box">
                             <a href="<?= $e($url('/product-detail?slug=' . urlencode((string) $p['slug']))) ?>">

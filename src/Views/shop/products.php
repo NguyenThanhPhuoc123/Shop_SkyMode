@@ -28,7 +28,7 @@ $gender = $gender ?? '';
                     <input type="hidden" name="gender" value="<?= $e($gender) ?>">
                     <input type="hidden" name="min_price" value="<?= $e($min_price) ?>">
                     <input type="hidden" name="max_price" value="<?= $e($max_price) ?>">
-                    <input type="text" name="search" class="form-control py-3" placeholder="Tìm áo, váy, giày..." value="<?= $e($search) ?>">
+                    <input type="text" name="search" class="form-control py-3" placeholder="Tìm áo, váy, quần, phụ kiện..." value="<?= $e($search) ?>">
                     <button class="btn btn-light fw-bold px-4 text-accent" type="submit"><i class="fa-solid fa-magnifying-glass"></i></button>
                 </form>
             </div>
@@ -110,6 +110,18 @@ $gender = $gender ?? '';
 
     <div class="row g-4">
         <div class="col-lg-3">
+            <button
+                class="mobile-filter-toggle d-lg-none mb-3"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#mobileProductsFilter"
+                aria-expanded="false"
+                aria-controls="mobileProductsFilter"
+            >
+                <span><i class="fa-solid fa-sliders me-2 text-accent"></i>Bộ lọc danh mục &amp; khoảng giá</span>
+                <i class="fa-solid fa-chevron-down filter-chevron text-muted"></i>
+            </button>
+            <div class="collapse d-lg-block" id="mobileProductsFilter">
             <form id="filterForm" action="<?= $e($url('/products')) ?>" method="GET">
                 <div class="filter-sidebar">
                     <div class="d-flex align-items-center justify-content-between mb-3">
@@ -202,6 +214,7 @@ $gender = $gender ?? '';
                     <button type="submit" class="btn btn-main w-100 py-3 mt-4">Lọc sản phẩm</button>
                 </div>
             </form>
+            </div>
         </div>
 
         <div class="col-lg-9">
@@ -227,7 +240,7 @@ $gender = $gender ?? '';
                     <p class="text-muted mb-0">Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.</p>
                 </div>
             <?php else: ?>
-            <div class="row g-4">
+            <div class="row g-2 g-sm-3 g-lg-4">
                 <?php foreach ($products as $p):
                     $pid = (int) $p['id'];
                     $isFav = in_array($pid, $wishlistIds, true);
@@ -236,7 +249,7 @@ $gender = $gender ?? '';
                     $salePrice = \App\Services\ProductService::effectivePrice($p);
                     $rev = $review_summaries[$pid] ?? null;
                 ?>
-                <div class="col-md-4 col-sm-6">
+                <div class="col-6 col-md-4">
                     <div class="card prod-card h-100">
                         <div class="img-box">
                             <a href="<?= $e($url('/product-detail?slug=' . urlencode((string) $p['slug']))) ?>">

@@ -17,7 +17,7 @@
             </div>
         </div>
     <?php else: ?>
-        <div class="row g-4">
+        <div class="row g-2 g-sm-3 g-lg-4">
             <?php foreach ($products as $p):
                 $pid = (int) $p['id'];
                 $stock = (int) ($p['stock_quantity'] ?? 0);
@@ -25,7 +25,7 @@
                 $salePrice = \App\Services\ProductService::effectivePrice($p);
                 $rev = $review_summaries[$pid] ?? null;
             ?>
-            <div class="col-lg-3 col-md-4 col-sm-6" id="wish-card-<?= $pid ?>">
+            <div class="col-6 col-md-4 col-lg-3" id="wish-card-<?= $pid ?>">
                 <div class="card prod-card h-100">
                     <div class="prod-img-box">
                         <a href="<?= $e($url('/product-detail?slug=' . urlencode((string) $p['slug']))) ?>">

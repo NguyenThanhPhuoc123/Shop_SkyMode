@@ -234,15 +234,22 @@
 
 @media (max-width: 480px) {
   .chat-button {
-    bottom: 16px;
-    right: 16px;
+    bottom: 14px;
+    right: 14px;
+    width: 50px;
+    height: 50px;
+    font-size: 20px;
   }
   .chat-box {
-    right: 12px;
-    left: 12px;
-    bottom: 84px;
+    right: 10px;
+    left: 10px;
+    bottom: 74px;
     width: auto;
     max-width: none;
-    height: 72vh;
+    height: 68vh;
+    max-height: calc(100vh - 96px);
+  }
+  .chat-input input {
+    font-size: 16px;
   }
 }

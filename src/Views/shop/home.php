@@ -76,7 +76,7 @@
             </div>
         </div>
         <div class="flash-sale-body">
-            <div class="row g-4">
+            <div class="row g-2 g-sm-3 g-lg-4">
                 <?php foreach ($sale_prods as $p):
                     $pid = (int) $p['id'];
                     $isFav = in_array($pid, $wishlistIds, true);
@@ -85,7 +85,7 @@
                     $salePrice = \App\Services\ProductService::effectivePrice($p, true);
                     $rev = $review_summaries[$pid] ?? null;
                 ?>
-                <div class="col-lg-3 col-md-4 col-sm-6">
+                <div class="col-6 col-md-4 col-lg-3">
                     <div class="card prod-card h-100">
                         <div class="prod-img-box">
                             <a href="<?= $e($url('/product-detail?slug=' . urlencode((string) $p['slug']))) ?>">
@@ -137,7 +137,7 @@
         </div>
         <a href="<?= $e($url('/products')) ?>" class="fw-bold text-accent">Xem tất cả <i class="fa-solid fa-arrow-right-long ms-1"></i></a>
     </div>
-    <div class="row g-4">
+    <div class="row g-2 g-sm-3 g-lg-4">
         <?php foreach ($prods as $p):
             $pid = (int) $p['id'];
             $isFav = in_array($pid, $wishlistIds, true);
@@ -146,7 +146,7 @@
             $salePrice = \App\Services\ProductService::effectivePrice($p, !empty($flash_sale_active));
             $rev = $review_summaries[$pid] ?? null;
         ?>
-        <div class="col-lg-3 col-md-4 col-sm-6">
+        <div class="col-6 col-md-4 col-lg-3">
             <div class="card prod-card h-100">
                 <div class="prod-img-box">
                     <a href="<?= $e($url('/product-detail?slug=' . urlencode((string) $p['slug']))) ?>">
@@ -197,7 +197,7 @@
                 <div class="home-lookbook-content">
                     <span class="section-eyebrow mb-3"><i class="fa-solid fa-star"></i> Lookbook</span>
                     <h3 class="fw-bold mb-2">Phối xanh thanh lịch, mặc đẹp cả tuần</h3>
-                    <p class="mb-3 opacity-75">Gợi ý phối áo, váy, jeans và phụ kiện theo từng dịp.</p>
+                    <p class="mb-3 opacity-75">Gợi ý phối áo, váy, túi xách và phụ kiện theo từng dịp.</p>
                     <a href="<?= $e($url('/news')) ?>" class="btn btn-light rounded-3 px-4 fw-bold text-accent">Xem tin tức</a>
                 </div>
             </div>

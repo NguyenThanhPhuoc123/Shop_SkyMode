@@ -26,6 +26,24 @@
     .btn-checkout { background: var(--accent); color: #fff; border: none; padding: 18px; border-radius: 15px; width: 100%; font-weight: 700; letter-spacing: 0.5px; transition: 0.3s; }
     .btn-checkout:hover { background: #000; transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0,0,0,0.15); }
     .empty-cart { padding: 100px 0; text-align: center; }
+    .cart-item-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    @media (max-width: 767.98px) {
+        .cart-container { border-radius: 20px; }
+        .cart-header { padding: 15px 16px; flex-wrap: wrap; gap: 6px; }
+        .cart-header .h5 { font-size: 1rem; }
+        .cart-items-list { max-height: none; overflow-y: visible; padding: 0 14px; }
+        .cart-item { flex-wrap: wrap; align-items: flex-start; gap: 10px 12px; padding: 16px 0; }
+        .cart-checkbox { margin-top: 4px; }
+        .item-img { width: 72px; height: 72px; border-radius: 14px; }
+        .item-info { flex: 1 1 calc(100% - 120px); }
+        .item-name { font-size: 0.94rem; line-height: 1.35; }
+        .cart-item-actions { width: 100%; padding-left: 32px; justify-content: space-between; }
+        .qty-btn { width: 36px; height: 36px; }
+        .summary-box { position: static !important; padding: 20px 16px; border-radius: 20px; }
+        .total-price { font-size: 1.25rem; }
+        .btn-checkout { padding: 15px; }
+        .empty-cart { padding: 60px 16px; }
+    }
 </style>
 
 <div class="container my-5">
@@ -81,14 +99,16 @@
                                 <?php endif; ?>
                                 <div class="item-price"><?= number_format((float) $item['price']) ?>đ</div>
                             </div>
-                            <div class="qty-control">
-                                <button class="qty-btn" data-key="<?= $e($key) ?>" onclick="updateQty(this.dataset.key, -1)"><i class="fa fa-minus"></i></button>
-                                <input type="text" class="qty-val" value="<?= (int) $item['quantity'] ?>" readonly>
-                                <button class="qty-btn" data-key="<?= $e($key) ?>" onclick="updateQty(this.dataset.key, 1)"><i class="fa fa-plus"></i></button>
+                            <div class="cart-item-actions">
+                                <div class="qty-control">
+                                    <button class="qty-btn" data-key="<?= $e($key) ?>" onclick="updateQty(this.dataset.key, -1)" aria-label="Giảm số lượng"><i class="fa fa-minus"></i></button>
+                                    <input type="text" class="qty-val" value="<?= (int) $item['quantity'] ?>" readonly>
+                                    <button class="qty-btn" data-key="<?= $e($key) ?>" onclick="updateQty(this.dataset.key, 1)" aria-label="Tăng số lượng"><i class="fa fa-plus"></i></button>
+                                </div>
+                                <button class="btn btn-light rounded-circle" data-key="<?= $e($key) ?>" onclick="removeItem(this.dataset.key)" style="width: 40px; height: 40px; flex-shrink:0;" aria-label="Xóa sản phẩm">
+                                    <i class="fa-solid fa-xmark text-danger"></i>
+                                </button>
                             </div>
-                            <button class="btn btn-light rounded-circle" data-key="<?= $e($key) ?>" onclick="removeItem(this.dataset.key)" style="width: 40px; height: 40px; flex-shrink:0;">
-                                <i class="fa-solid fa-xmark text-danger"></i>
-                            </button>
                         </div>
                         <?php endforeach; ?>
                     </div>
@@ -177,7 +197,7 @@
             </div>
             <a href="<?= $e($url('/products')) ?>" class="fw-bold text-accent">Xem tất cả <i class="fa-solid fa-arrow-right-long ms-1"></i></a>
         </div>
-        <div class="row g-4">
+        <div class="row g-2 g-sm-3 g-lg-4">
             <?php foreach ($related_products as $rel):
                 $relId = (int) $rel['id'];
                 $relFav = in_array($relId, $wishlistIds ?? [], true);
@@ -186,7 +206,7 @@
                 $relSalePrice = \App\Services\ProductService::effectivePrice($rel, !empty($flash_sale_active));
                 $relRev = $related_review_summaries[$relId] ?? null;
             ?>
-            <div class="col-lg-3 col-md-4 col-sm-6">
+            <div class="col-6 col-md-4 col-lg-3">
                 <div class="card prod-card h-100">
                     <div class="prod-img-box">
                         <a href="<?= $e($url('/product-detail?slug=' . urlencode((string) $rel['slug']))) ?>">

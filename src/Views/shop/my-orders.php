@@ -18,13 +18,13 @@
                 elseif ($o['status'] === 'cancelled') { $p = 0; $txt = 'Đã hủy'; $st_class = 'st-cancelled'; }
             ?>
             <div class="order-item mb-4">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <div class="d-flex align-items-center gap-3 flex-wrap">
-                        <div class="bg-dark text-white rounded-4 px-3 py-2 fw-bold"><?= (int) $o['id'] ?></div>
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+                    <div class="d-flex align-items-center gap-2 gap-sm-3 flex-wrap">
+                        <div class="bg-dark text-white rounded-4 px-3 py-2 fw-bold">#<?= (int) $o['id'] ?></div>
                         <span class="status-pill <?= $st_class ?>"><?= $e($txt) ?></span>
                         <span class="badge bg-light text-accent"><i class="fa-regular fa-credit-card me-1"></i><?= $e(\App\Models\Order::paymentMethodLabel($o['payment_method'] ?? 'cod')) ?></span>
                     </div>
-                    <div class="text-end">
+                    <div class="text-sm-end">
                         <small class="text-muted d-block mb-1">
                             Tổng cộng<?php if (!empty($o['coupon_code'])): ?> <span class="badge bg-light text-success ms-1"><i class="fa-solid fa-ticket me-1"></i><?= $e($o['coupon_code']) ?> (-<?= number_format((float) ($o['discount_amount'] ?? 0)) ?>đ)</span><?php endif; ?>
                         </small>
@@ -98,7 +98,7 @@ function viewDetail(id) {
             html: html,
             showConfirmButton: false,
             showCloseButton: true,
-            width: '500px',
+            width: Math.min(500, window.innerWidth - 24) + 'px',
             background: '#fff',
             borderRadius: '40px',
             customClass: { popup: 'p-4 shadow-lg' }

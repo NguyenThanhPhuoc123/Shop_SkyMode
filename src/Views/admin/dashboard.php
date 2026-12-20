@@ -131,7 +131,7 @@
                         </div>
                         <div class="d-flex gap-3">
                             <div class="contact-icon-box"><i class="fa-solid fa-newspaper"></i></div>
-                            <div><div class="fw-bold">Tin phối đồ</div><div class="small text-muted">Đăng bài mix áo, váy, jeans và phụ kiện theo mùa.</div></div>
+                            <div><div class="fw-bold">Tin phối đồ</div><div class="small text-muted">Đăng bài mix áo, váy, túi xách và phụ kiện theo mùa.</div></div>
                         </div>
                     </div>
                 </div>

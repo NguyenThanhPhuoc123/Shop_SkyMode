@@ -40,9 +40,7 @@ CREATE TABLE `categories` (
 INSERT INTO `categories` (`id`, `name`, `slug`) VALUES
 (1, 'Áo nữ', 'ao-nu'),
 (2, 'Váy đầm', 'vay-dam'),
-(3, 'Quần jeans', 'quan-jeans'),
 (4, 'Áo khoác', 'ao-khoac'),
-(5, 'Giày dép', 'giay-dep'),
 (6, 'Túi xách', 'tui-xach'),
 (7, 'Phụ kiện', 'phu-kien');
 
@@ -123,7 +121,6 @@ INSERT INTO `order_details` (`id`, `order_id`, `product_id`, `quantity`, `price`
 (1, 1, 8, 1, 350000.00),
 (2, 2, 2, 1, 690000.00),
 (3, 2, 4, 1, 890000.00),
-(4, 2, 5, 1, 750000.00),
 (5, 3, 1, 1, 450000.00),
 (6, 3, 6, 1, 620000.00),
 (7, 3, 9, 1, 280000.00),
@@ -157,9 +154,7 @@ CREATE TABLE `products` (
 INSERT INTO `products` (`id`, `category_id`, `name`, `slug`, `price`, `size`, `color`, `description`, `content`, `main_image`, `stock_quantity`, `created_at`) VALUES
 (1, 1, 'Áo sơ mi lụa xanh', 'ao-so-mi-lua-xanh', 450000.00, 'S, M, L', 'Xanh dương', 'Áo sơ mi dáng suông, chất vải mềm, dễ phối cùng quần jeans hoặc chân váy.', '<p>Sản phẩm phù hợp đi làm, đi học và dạo phố. Form mặc gọn, đường may chắc chắn, màu xanh hiện đại.</p>', 'fashion_ao_so_mi.jpg', 32, '2026-01-25 02:42:21'),
 (2, 2, 'Đầm midi trắng xanh', 'dam-midi-trang-xanh', 690000.00, 'S, M, L', 'Trắng xanh', 'Đầm midi nhẹ nhàng, phần eo gọn, phù hợp đi chơi hoặc dự tiệc nhỏ.', '<p>Thiết kế nữ tính, chất liệu thoáng, dễ kết hợp cùng túi xách và sneaker trắng.</p>', 'fashion_dam_midi.jpg', 25, '2026-01-25 03:34:30'),
-(3, 3, 'Quần jeans ống suông', 'quan-jeans-ong-suong', 520000.00, '28, 29, 30, 31', 'Xanh denim', 'Quần jeans form ống suông, dễ mặc, che dáng tốt và phối được nhiều kiểu áo.', '<p>Chất denim vừa phải, không quá cứng, phù hợp phong cách trẻ trung hằng ngày.</p>', 'fashion_quan_jeans.jpg', 40, '2026-01-25 03:36:28'),
 (4, 4, 'Blazer công sở xanh navy', 'blazer-cong-so-xanh-navy', 890000.00, 'S, M, L, XL', 'Xanh navy', 'Áo blazer dáng gọn, phù hợp phối sơ mi, áo thun hoặc váy liền.', '<p>Mẫu blazer giúp outfit công sở lịch sự hơn nhưng vẫn trẻ trung, dễ mặc quanh năm.</p>', 'fashion_blazer.jpg', 18, '2026-01-25 03:41:55'),
-(5, 5, 'Sneaker trắng phối xanh', 'sneaker-trang-phoi-xanh', 750000.00, '36-42', 'Trắng xanh', 'Giày sneaker nhẹ, đế êm, phối được với jeans, váy và quần short.', '<p>Kiểu dáng đơn giản, màu sắc sạch, phù hợp di chuyển hằng ngày.</p>', 'fashion_sneaker.jpg', 30, '2026-01-25 03:43:48'),
 (6, 6, 'Túi xách công sở mini', 'tui-xach-cong-so-mini', 620000.00, '24x18cm', 'Xanh biển', 'Túi xách nhỏ gọn, đủ đựng ví, điện thoại và phụ kiện cá nhân.', '<p>Thiết kế tối giản, quai chắc, phù hợp đi làm hoặc đi chơi cuối tuần.</p>', 'fashion_tui_xach.jpg', 22, '2026-01-25 03:46:24'),
 (7, 2, 'Chân váy chữ A xanh nhạt', 'chan-vay-chu-a-xanh-nhat', 390000.00, 'S, M, L', 'Xanh nhạt', 'Chân váy chữ A dễ mặc, giúp set đồ gọn gàng và trẻ trung.', '<p>Có thể phối cùng áo sơ mi, áo thun hoặc blazer để tạo nhiều phong cách khác nhau.</p>', 'fashion_chan_vay.jpg', 35, '2026-01-25 03:48:42'),
 (8, 1, 'Áo polo nam basic', 'ao-polo-nam-basic', 350000.00, 'M, L, XL', 'Xanh đậm', 'Áo polo nam chất vải mềm, kiểu dáng basic, phù hợp mặc hằng ngày.', '<p>Form áo vừa vặn, cổ bền dáng, dễ phối cùng quần jeans hoặc kaki.</p>', 'fashion_ao_polo.jpg', 50, '2026-01-25 04:00:36'),
@@ -186,12 +181,8 @@ INSERT INTO `product_images` (`id`, `product_id`, `image_path`) VALUES
 (2, 1, 'fashion_ao_polo.jpg'),
 (3, 2, 'fashion_dam_midi.jpg'),
 (4, 2, 'fashion_chan_vay.jpg'),
-(5, 3, 'fashion_quan_jeans.jpg'),
-(6, 3, 'fashion_ao_so_mi.jpg'),
 (7, 4, 'fashion_blazer.jpg'),
 (8, 4, 'fashion_ao_so_mi.jpg'),
-(9, 5, 'fashion_sneaker.jpg'),
-(10, 5, 'fashion_phu_kien.jpg'),
 (11, 6, 'fashion_tui_xach.jpg'),
 (12, 6, 'fashion_phu_kien.jpg'),
 (13, 7, 'fashion_chan_vay.jpg'),

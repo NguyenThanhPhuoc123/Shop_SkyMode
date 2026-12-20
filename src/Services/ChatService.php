@@ -505,7 +505,7 @@ final class ChatService
         $outOfScopeKeywords = ['thời tiết', 'iphone', 'điện thoại', 'laptop', 'bóng đá', 'xổ số', 'chứng khoán'];
         foreach ($outOfScopeKeywords as $oos) {
             if (str_contains($lower, $oos)) {
-                return 'SkyMode là cửa hàng thời trang nên mình không có thông tin về chủ đề này ạ. Bạn cần tư vấn áo, váy, quần jeans, giày dép hay phụ kiện thì nhắn mình hỗ trợ ngay nhé!';
+                return 'SkyMode là cửa hàng thời trang nên mình không có thông tin về chủ đề này ạ. Bạn cần tư vấn áo, váy, túi xách hay phụ kiện thì nhắn mình hỗ trợ ngay nhé!';
             }
         }
 
@@ -611,7 +611,7 @@ final class ChatService
                 ', ',
                 array_map(static fn(array $c): string => (string) ($c['name'] ?? ''), $catalog['categories']),
             )
-            : 'Áo nữ, Váy đầm, Quần jeans, Áo khoác, Giày dép, Túi xách, Phụ kiện';
+            : 'Áo nữ, Váy đầm, Áo khoác, Túi xách, Phụ kiện';
 
         return "Hiện máy chủ Gemini đang phản hồi chậm tạm thời. Bạn có thể tham khảo các danh mục của SkyMode gồm: {$catNames}, hoặc liên hệ hotline **0971186973** để được tư vấn nhanh nhất nhé!";
     }

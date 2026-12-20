@@ -3,7 +3,7 @@
         <div class="row g-4 mb-4">
             <div class="col-lg-4 col-md-6">
                 <h2 class="fw-bold m-0">SKY<span class="text-accent">MODE</span></h2>
-                <p class="mt-3 mb-3" style="line-height:1.7;color:#635850;">Cửa hàng thời trang với các mẫu áo, váy, quần, giày và phụ kiện dễ phối cho nhiều phong cách.</p>
+                <p class="mt-3 mb-3" style="line-height:1.7;color:#635850;">Cửa hàng thời trang với các mẫu áo, váy, quần, túi xách và phụ kiện dễ phối cho nhiều phong cách.</p>
                 <div class="d-flex gap-2">
                     <a href="javascript:void(0)" class="social-glass"><i class="fab fa-facebook-f"></i></a>
                     <a href="javascript:void(0)" class="social-glass"><i class="fab fa-instagram"></i></a>
@@ -85,7 +85,7 @@
     <button id="chat-send" type="button"><i class="fa-solid fa-paper-plane"></i></button>
   </div>
 </div>
-<link rel="stylesheet" href="<?= $e($asset('css/assistant-widget.css?v=20261220')) ?>" />
+<link rel="stylesheet" href="<?= $e($asset('css/assistant-widget.css?v=20261220mobile1')) ?>" />
 <script src="<?= $e($asset('js/assistant-widget.js?v=20261220')) ?>"></script>
 </body>
 </html>

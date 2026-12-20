@@ -141,7 +141,7 @@ $userReview = $review_data['user_review'] ?? null;
                         <?= $p['content'] ?>
                     </div>
 
-                    <div class="d-flex flex-wrap gap-2 mt-4">
+                    <div class="d-flex flex-wrap gap-2 mt-4 product-action-bar">
                         <div class="quantity-input" style="width: 96px;">
                             <input type="number" id="qty-input" class="form-control py-3 text-center fw-bold" value="1" min="1" max="<?= max(1, $activeStock) ?>" <?= $activeStock <= 0 ? 'disabled' : '' ?>>
                         </div>
@@ -250,7 +250,7 @@ $userReview = $review_data['user_review'] ?? null;
             <?php $moreUrl = !empty($p['cat_slug']) ? $url('/category?slug=' . urlencode((string) $p['cat_slug'])) : $url('/products'); ?>
             <a href="<?= $e($moreUrl) ?>" class="fw-bold text-accent">Xem thêm <i class="fa-solid fa-arrow-right-long ms-1"></i></a>
         </div>
-        <div class="row g-4">
+        <div class="row g-2 g-sm-3 g-lg-4">
             <?php foreach ($related_products as $rel):
                 $relId = (int) $rel['id'];
                 $relFav = in_array($relId, $wishlistIds, true);
@@ -259,7 +259,7 @@ $userReview = $review_data['user_review'] ?? null;
                 $relSalePrice = \App\Services\ProductService::effectivePrice($rel, !empty($flash_sale_active));
                 $relRev = $related_review_summaries[$relId] ?? null;
             ?>
-            <div class="col-lg-3 col-md-4 col-sm-6">
+            <div class="col-6 col-md-4 col-lg-3">
                 <div class="card prod-card h-100">
                     <div class="prod-img-box">
                         <a href="<?= $e($url('/product-detail?slug=' . urlencode((string) $rel['slug']))) ?>">

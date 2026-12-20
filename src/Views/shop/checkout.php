@@ -39,6 +39,26 @@
     .btn-order { background: var(--accent); color: #fff; border: none; padding: 14px 44px; border-radius: 12px; font-weight: 800; font-size: 1rem; letter-spacing: 0.4px; transition: 0.3s; }
     .btn-order:hover { background: #034b92; transform: translateY(-2px); box-shadow: 0 10px 20px rgba(7,95,184,.22); }
     .vietqr-preview { width: 170px; height: 170px; object-fit: contain; border: 1px solid #d7e8f8; border-radius: 14px; background: #fff; padding: 6px; }
+    .item-mini .flex-grow-1 { min-width: 0; }
+    .item-mini-price { white-space: nowrap; flex-shrink: 0; }
+    @media (max-width: 767.98px) {
+        .checkout-card { border-radius: 18px; }
+        .checkout-items-list { max-height: none; overflow-y: visible; padding-right: 0; }
+        .item-mini { padding: 10px 6px; gap: 10px; }
+        .item-mini img { width: 52px; height: 52px; border-radius: 10px; }
+        .payment-section { border-radius: 18px; }
+        .payment-top-bar,
+        .payment-detail-bar,
+        .payment-summary-footer,
+        .payment-submit-bar { padding: 16px; }
+        .payment-heading { font-size: 1.02rem; width: 100%; margin-right: 0; }
+        .payment-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+        .pay-tab { padding: 10px 10px; font-size: 0.8rem; text-align: left; line-height: 1.3; }
+        .summary-right-col { max-width: 100%; }
+        .summary-grand-price { font-size: 1.45rem; }
+        .btn-order { width: 100%; padding: 14px 20px; }
+        .vietqr-preview { width: 155px; height: 155px; margin: 0 auto; }
+    }
 </style>
 
 <div class="container my-5">
@@ -119,7 +139,7 @@
                                     <?php if (!empty($buy_now_item['color'])): ?> • <?= $e($buy_now_item['color']) ?><?php endif; ?>
                                 </div>
                             </div>
-                            <div class="fw-bold text-accent"><?= number_format((float) $buy_now_item['price'] * (int) $buy_now_item['quantity']) ?>đ</div>
+                            <div class="fw-bold text-accent item-mini-price"><?= number_format((float) $buy_now_item['price'] * (int) $buy_now_item['quantity']) ?>đ</div>
                         </div>
                         <?php endif; ?>
 
@@ -135,7 +155,7 @@
                                     <?php if (!empty($item['color'])): ?> • <?= $e($item['color']) ?><?php endif; ?>
                                 </div>
                             </div>
-                            <div class="fw-bold text-accent"><?= number_format((float) $item['price'] * (int) $item['quantity']) ?>đ</div>
+                            <div class="fw-bold text-accent item-mini-price"><?= number_format((float) $item['price'] * (int) $item['quantity']) ?>đ</div>
                         </div>
                         <?php endforeach; ?>
                     </div>
@@ -157,7 +177,7 @@
                                         <?php if (!empty($buy_now_item['color'])): ?> • <?= $e($buy_now_item['color']) ?><?php endif; ?>
                                     </div>
                                 </div>
-                                <div class="fw-bold text-accent"><?= number_format((float) $buy_now_item['price'] * (int) $buy_now_item['quantity']) ?>đ</div>
+                                <div class="fw-bold text-accent item-mini-price"><?= number_format((float) $buy_now_item['price'] * (int) $buy_now_item['quantity']) ?>đ</div>
                             </div>
                             <?php endif; ?>
 
@@ -173,7 +193,7 @@
                                         <?php if (!empty($item['color'])): ?> • <?= $e($item['color']) ?><?php endif; ?>
                                     </div>
                                 </div>
-                                <div class="fw-bold text-accent"><?= number_format((float) $item['price'] * (int) $item['quantity']) ?>đ</div>
+                                <div class="fw-bold text-accent item-mini-price"><?= number_format((float) $item['price'] * (int) $item['quantity']) ?>đ</div>
                             </div>
                             <?php endforeach; ?>
                         </div>
