@@ -19,22 +19,22 @@ final class PaymentSandboxService
     private const GATEWAY_PROFILES = [
         'bank_transfer' => [
             'code' => 'QR',
-            'gateway_name' => 'VietQR Sandbox Gateway',
-            'provider' => 'MB Bank • NAPAS 24/7 (Sandbox)',
+            'gateway_name' => 'Chuyển khoản VietQR',
+            'provider' => 'MB Bank • Chuyển nhanh NAPAS 24/7',
             'accent' => '#075fb8',
             'require_otp' => false,
         ],
         'ewallet' => [
             'code' => 'WALLET',
-            'gateway_name' => 'MoMo / ZaloPay Sandbox',
-            'provider' => 'Ví điện tử giả lập (MoMo / ZaloPay Test)',
+            'gateway_name' => 'Thanh toán Ví điện tử',
+            'provider' => 'Hỗ trợ Ví MoMo & ZaloPay • Bảo mật OTP',
             'accent' => '#a50064',
             'require_otp' => true,
         ],
         'card' => [
             'code' => 'VNP',
-            'gateway_name' => 'VNPay / NAPAS Sandbox',
-            'provider' => 'Thẻ ATM nội địa NAPAS / Visa / Mastercard (Test)',
+            'gateway_name' => 'Thanh toán Thẻ ATM / Quốc tế',
+            'provider' => 'Cổng thanh toán VNPay • NAPAS / Visa / Mastercard',
             'accent' => '#005baa',
             'require_otp' => true,
         ],
@@ -143,7 +143,11 @@ final class PaymentSandboxService
         $amount = (float) ($order['total_amount'] ?? 0);
 
         if (!self::verifySignature($orderId, $amount, $method, $signature)) {
-            return ['ok' => false, 'outcome' => 'invalid', 'message' => 'Chữ ký bảo mật phiên Sandbox không hợp lệ.'];
+            return [
+                'ok' => false,
+                'outcome' => 'invalid',
+                'message' => 'Phiên giao dịch không hợp lệ hoặc đã hết hạn.',
+            ];
         }
 
         if ((string) ($order['payment_status'] ?? 'unpaid') === 'paid') {
@@ -175,7 +179,7 @@ final class PaymentSandboxService
                     'ok' => false,
                     'outcome' => 'otp_error',
                     'order_id' => $orderId,
-                    'message' => 'Mã OTP Sandbox không đúng. Vui lòng nhập mã test: ' . self::DEMO_OTP,
+                    'message' => 'Mã OTP xác thực không chính xác. Vui lòng kiểm tra và thử lại.',
                 ];
             }
 
@@ -189,7 +193,7 @@ final class PaymentSandboxService
                 'payment_method' => $method,
                 'payment_status' => 'paid',
                 'transaction_id' => $txnId,
-                'message' => 'Thanh toán Sandbox thành công! Đơn hàng đã chuyển sang trạng thái Đang xử lý.',
+                'message' => 'Thanh toán thành công! Đơn hàng của bạn đang được xử lý.',
             ];
         }
 
@@ -201,11 +205,11 @@ final class PaymentSandboxService
                 'outcome' => 'cancelled',
                 'order_id' => $orderId,
                 'payment_status' => 'unpaid',
-                'message' => 'Bạn đã hủy thanh toán. Giao dịch chưa hoàn tất đã được gỡ bỏ và hoàn lại tồn kho.',
+                'message' => 'Bạn đã hủy giao dịch thanh toán.',
             ];
         }
 
-        // Mặc định: giả lập thanh toán thất bại (giữ đơn ở trạng thái chờ để khách thử lại)
+        // Trường hợp thanh toán bị từ chối
         $this->orders->updatePaymentResult($orderId, 'failed', $txnId, false);
 
         return [
@@ -214,8 +218,7 @@ final class PaymentSandboxService
             'order_id' => $orderId,
             'payment_status' => 'failed',
             'transaction_id' => $txnId,
-            'message' =>
-                'Giả lập thanh toán thất bại (Mã lỗi Sandbox 51: Tài khoản không đủ số dư hoặc ngân hàng từ chối). Bạn có thể thử lại hoặc hủy giao dịch.',
+            'message' => 'Giao dịch không thành công. Vui lòng kiểm tra lại thông tin thanh toán và thử lại.',
         ];
     }
 }

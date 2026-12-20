@@ -32,7 +32,7 @@ use App\Models\Order;
                     </div>
                     <?php if (!empty($last_order['transaction_id'])): ?>
                     <div class="d-flex justify-content-between mb-2 small">
-                        <span class="text-muted">Mã giao dịch Sandbox:</span>
+                        <span class="text-muted">Mã giao dịch:</span>
                         <code class="fw-bold text-dark"><?= $e((string) $last_order['transaction_id']) ?></code>
                     </div>
                     <?php endif; ?>

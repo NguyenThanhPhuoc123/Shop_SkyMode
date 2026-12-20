@@ -277,7 +277,7 @@
                         <div class="text-muted mb-1">Ngân hàng: <strong class="text-dark">MB Bank (Quân Đội)</strong></div>
                         <div class="text-muted mb-1">Số tài khoản: <strong class="text-accent">0971186973</strong> — Chủ TK: <strong class="text-dark">SKYMODE FASHION</strong></div>
                         <div class="text-muted mb-1">Số tiền: <strong class="text-accent" id="vietqr-amount-text"><?= number_format((float) $total_money) ?>đ</strong></div>
-                        <div class="text-muted">Sau khi bấm <strong>Đặt hàng</strong>, hệ thống sẽ chuyển sang <strong>Cổng thanh toán VietQR Sandbox</strong> để bạn xác nhận giả lập nhận tiền (không trừ tiền thật).</div>
+                        <div class="text-muted">Sau khi bấm <strong>Đặt hàng</strong>, hệ thống sẽ chuyển sang cổng thanh toán <strong>VietQR</strong> kèm mã đơn hàng chính thức để bạn quét mã xác nhận.</div>
                     </div>
                 </div>
             </div>
@@ -287,7 +287,7 @@
                 <div class="row align-items-center g-2">
                     <div class="col-md-3 fw-bold text-dark">Ví điện tử MoMo / ZaloPay</div>
                     <div class="col-md-9 text-muted small">
-                        Hỗ trợ thanh toán nhanh qua ví <strong class="text-dark">MoMo</strong> hoặc <strong class="text-dark">ZaloPay</strong>. Sau khi bấm <strong>Đặt hàng</strong>, bạn sẽ chuyển sang <strong>Cổng MoMo/ZaloPay Sandbox</strong> nhập OTP test (<strong class="text-accent">123456</strong>) — không trừ tiền thật.
+                        Hỗ trợ thanh toán nhanh qua ví <strong class="text-dark">MoMo</strong> hoặc <strong class="text-dark">ZaloPay</strong> bảo mật 2 lớp OTP, miễn phí giao dịch.
                     </div>
                 </div>
             </div>
@@ -297,7 +297,7 @@
                 <div class="row align-items-center g-2">
                     <div class="col-md-3 fw-bold text-dark">Thẻ Tín dụng / Ghi nợ / NAPAS</div>
                     <div class="col-md-9 text-muted small">
-                        Chấp nhận thẻ quốc tế <strong class="text-dark">Visa, Mastercard, JCB</strong> và thẻ ATM nội địa <strong class="text-dark">NAPAS</strong>. Bấm <strong>Đặt hàng</strong> để mở <strong>VNPay / NAPAS Sandbox</strong> (có sẵn nút điền thẻ test &amp; OTP <strong class="text-accent">123456</strong>).
+                        Chấp nhận thẻ quốc tế <strong class="text-dark">Visa, Mastercard, JCB</strong> và thẻ ATM nội địa <strong class="text-dark">NAPAS</strong> qua cổng thanh toán VNPay, miễn phí xử lý giao dịch.
                     </div>
                 </div>
             </div>

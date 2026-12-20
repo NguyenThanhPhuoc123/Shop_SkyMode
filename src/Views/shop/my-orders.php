@@ -64,7 +64,7 @@
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         <?php if ($o['status'] === 'pending' && \App\Models\Order::isOnlinePaymentMethod($o['payment_method'] ?? 'cod') && ($o['payment_status'] ?? 'unpaid') !== 'paid'): ?>
                         <a href="<?= $e($url('/payment/sandbox?order_id=' . (int) $o['id'])) ?>" class="btn btn-sm btn-main rounded-pill px-3 fw-bold">
-                            <i class="fa-solid fa-flask me-1"></i>Thanh toán Sandbox
+                            <i class="fa-regular fa-credit-card me-1"></i>Thanh toán ngay
                         </a>
                         <?php endif; ?>
                         <button class="btn-circle text-primary" onclick="viewDetail(<?= (int) $o['id'] ?>)"><i class="fa-solid fa-expand"></i></button>
