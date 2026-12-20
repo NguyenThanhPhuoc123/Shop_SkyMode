@@ -76,7 +76,7 @@ jobs:
     name: CD - Deploy to InfinityFree Hosting
     needs: code-quality-and-tests
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ENABLE_INFINITYFREE_DEPLOY == 'true'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
 
     steps:
       - name: Checkout source code
@@ -97,6 +97,8 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          timeout: 60000
           server-dir: /htdocs/
           exclude: |
             **/.git*
