@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Models\Coupon;
+use App\Models\Order;
 use App\Services\ChatService;
 use App\Services\FlashSaleService;
+use App\Services\PaymentSandboxService;
 use App\Services\ProductService;
-use App\Services\SePayService;
 use RuntimeException;
 
 final class Group1FeatureUnitTest
@@ -290,53 +291,40 @@ final class Group1FeatureUnitTest
         $this->assertSame(true, str_contains($saleReply, 'size còn: M'), 'Fallback should list only in-stock sizes');
     }
 
-    public function testSePayTransactionMatchingAndBoundarySafety(): void
+    public function testPaymentSandboxSignaturesAndProfiles(): void
     {
-        $txs = [
-            // Outgoing transfer must be ignored
-            [
-                'id' => 'TX-OUT',
-                'transferType' => 'out',
-                'amount_in' => 250000,
-                'transaction_content' => 'SKYMODEDH12',
-                'transaction_date' => '2026-12-20 20:00:00',
-            ],
-            // Underpayment must be rejected
-            [
-                'id' => 'TX-UNDER',
-                'transferType' => 'in',
-                'amount_in' => 249000,
-                'transaction_content' => 'SKYMODEDH12',
-                'transaction_date' => '2026-12-20 20:01:00',
-            ],
-            // Different order ID sharing prefix (SKYMODEDH120 vs SKYMODEDH12) must NOT match
-            [
-                'id' => 'TX-OTHER',
-                'transferType' => 'in',
-                'amount_in' => 250000,
-                'transaction_content' => 'MBVCB SKYMODEDH120 FT261220',
-                'transaction_date' => '2026-12-20 20:02:00',
-            ],
-        ];
-
+        $this->assertSame(false, Order::isOnlinePaymentMethod('cod'), 'COD should not be treated as online payment');
+        $this->assertSame(true, Order::isOnlinePaymentMethod('bank_transfer'), 'VietQR should be online payment');
+        $this->assertSame(true, Order::isOnlinePaymentMethod('ewallet'), 'E-wallet should be online payment');
+        $this->assertSame(true, Order::isOnlinePaymentMethod('card'), 'Card should be online payment');
         $this->assertSame(
-            null,
-            SePayService::matchTransaction($txs, 'SKYMODEDH12', 250000),
-            'Outgoing, underpaid, and prefix-colliding transactions must not verify payment',
+            'Đã thanh toán',
+            Order::paymentStatusLabel('paid'),
+            'Paid label should match Vietnamese text',
         );
 
-        // Real incoming transfer with bank formatting (spaces/hyphens/lowercase) should match cleanly
-        $txs[] = [
-            'id' => 'TX-REAL-999',
-            'transferType' => 'in',
-            'amount_in' => 254150,
-            'transaction_content' => 'MBVCB.123456.chuyen tien skymode-dh-12',
-            'transaction_date' => '2026-12-20 20:05:10',
-        ];
+        $sig = PaymentSandboxService::signPayload(42, 450000.0, 'ewallet');
+        $this->assertSame(
+            true,
+            PaymentSandboxService::verifySignature(42, 450000.0, 'ewallet', $sig),
+            'Valid HMAC sandbox signature must verify',
+        );
+        $this->assertSame(
+            false,
+            PaymentSandboxService::verifySignature(42, 450001.0, 'ewallet', $sig),
+            'Tampered amount must fail HMAC verification',
+        );
+        $this->assertSame(
+            false,
+            PaymentSandboxService::verifySignature(42, 450000.0, 'ewallet', ''),
+            'Empty signature must fail verification',
+        );
 
-        $matched = SePayService::matchTransaction($txs, 'SKYMODEDH12', 254150);
-        $this->assertSame(true, is_array($matched), 'Valid incoming bank transaction must match');
-        $this->assertSame('TX-REAL-999', $matched['id'] ?? '', 'Matched transaction ID should be returned');
+        $cardProfile = PaymentSandboxService::gatewayProfile('card');
+        $this->assertSame(true, (bool) ($cardProfile['require_otp'] ?? false), 'Card sandbox should require OTP');
+
+        $txn = PaymentSandboxService::generateTransactionId('card', 42);
+        $this->assertSame(true, str_starts_with($txn, 'SBX-VNP-'), 'Card transaction ID should start with SBX-VNP-');
     }
 
     private function assertSame(mixed $expected, mixed $actual, string $message): void

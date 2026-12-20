@@ -9,6 +9,13 @@
         <div class="col-lg-10">
             <h1 class="page-title text-center">Đơn hàng <span style="color: var(--accent);">của bạn</span></h1>
 
+            <?php if (!empty($flash_info)): ?>
+                <div class="alert alert-info rounded-4 mb-4"><i class="fa-solid fa-circle-info me-2"></i><?= $e($flash_info) ?></div>
+            <?php endif; ?>
+            <?php if (!empty($flash_error)): ?>
+                <div class="alert alert-danger rounded-4 mb-4"><i class="fa-solid fa-circle-exclamation me-2"></i><?= $e($flash_error) ?></div>
+            <?php endif; ?>
+
             <?php foreach ($orders as $o):
                 $p = 0; $txt = ''; $st_class = '';
                 if ($o['status'] === 'pending') { $p = 15; $txt = 'Chờ duyệt'; $st_class = 'st-pending'; }
@@ -23,12 +30,13 @@
                         <div class="bg-dark text-white rounded-4 px-3 py-2 fw-bold">#<?= (int) $o['id'] ?></div>
                         <span class="status-pill <?= $st_class ?>"><?= $e($txt) ?></span>
                         <span class="badge bg-light text-accent"><i class="fa-regular fa-credit-card me-1"></i><?= $e(\App\Models\Order::paymentMethodLabel($o['payment_method'] ?? 'cod')) ?></span>
-                        <?php if (($o['payment_method'] ?? '') === 'bank_transfer'): ?>
-                            <?php if (($o['payment_status'] ?? 'unpaid') === 'paid'): ?>
-                                <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fa-solid fa-check-double me-1"></i>Đã thanh toán</span>
-                            <?php elseif ($o['status'] === 'pending'): ?>
-                                <a href="<?= $e($url('/checkout/vietqr?order_id=' . (int) $o['id'])) ?>" class="badge bg-warning text-dark text-decoration-none"><i class="fa-solid fa-qrcode me-1"></i>Chờ quét mã — Thanh toán ngay</a>
-                            <?php endif; ?>
+                        <?php
+                            $payStatus = (string) ($o['payment_status'] ?? 'unpaid');
+                            $payBadge = $payStatus === 'paid' ? 'bg-success text-white' : ($payStatus === 'failed' ? 'bg-danger-subtle text-danger' : 'bg-warning-subtle text-warning-emphasis');
+                        ?>
+                        <span class="badge <?= $payBadge ?>"><?= $e(\App\Models\Order::paymentStatusLabel($payStatus)) ?></span>
+                        <?php if (!empty($o['payment_transaction_id'])): ?>
+                            <code class="small text-muted"><?= $e((string) $o['payment_transaction_id']) ?></code>
                         <?php endif; ?>
                     </div>
                     <div class="text-sm-end">
@@ -53,7 +61,12 @@
 
                 <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top border-light">
                     <small class="text-muted italic">Ngày đặt: <?= date('H:i, d/m/Y', strtotime((string) $o['created_at'])) ?></small>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <?php if ($o['status'] === 'pending' && \App\Models\Order::isOnlinePaymentMethod($o['payment_method'] ?? 'cod') && ($o['payment_status'] ?? 'unpaid') !== 'paid'): ?>
+                        <a href="<?= $e($url('/payment/sandbox?order_id=' . (int) $o['id'])) ?>" class="btn btn-sm btn-main rounded-pill px-3 fw-bold">
+                            <i class="fa-solid fa-flask me-1"></i>Thanh toán Sandbox
+                        </a>
+                        <?php endif; ?>
                         <button class="btn-circle text-primary" onclick="viewDetail(<?= (int) $o['id'] ?>)"><i class="fa-solid fa-expand"></i></button>
                         <?php if ($o['status'] === 'pending'): ?>
                         <button class="btn-circle text-danger" onclick="cancelOrder(<?= (int) $o['id'] ?>)"><i class="fa-solid fa-trash-can"></i></button>

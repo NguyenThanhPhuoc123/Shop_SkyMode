@@ -23,29 +23,33 @@ use App\Models\Order;
                         <span class="text-muted">Phương thức thanh toán:</span>
                         <strong class="text-accent"><?= $e(Order::paymentMethodLabel((string) ($last_order['payment_method'] ?? 'cod'))) ?></strong>
                     </div>
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-muted">Trạng thái thanh toán:</span>
+                        <?php $payStatus = (string) ($last_order['payment_status'] ?? 'unpaid'); ?>
+                        <span class="badge <?= $payStatus === 'paid' ? 'bg-success' : 'bg-warning text-dark' ?>">
+                            <?= $e(Order::paymentStatusLabel($payStatus)) ?>
+                        </span>
+                    </div>
+                    <?php if (!empty($last_order['transaction_id'])): ?>
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-muted">Mã giao dịch Sandbox:</span>
+                        <code class="fw-bold text-dark"><?= $e((string) $last_order['transaction_id']) ?></code>
+                    </div>
+                    <?php endif; ?>
                     <div class="d-flex justify-content-between small">
                         <span class="text-muted">Tổng thanh toán:</span>
                         <strong class="text-dark"><?= number_format((float) ($last_order['total_amount'] ?? 0)) ?>đ</strong>
                     </div>
 
-                    <?php if (($last_order['payment_method'] ?? '') === 'bank_transfer' && ($last_order['payment_status'] ?? '') === 'paid'): ?>
-                    <div class="mt-3 pt-3 border-top">
-                        <div class="d-flex align-items-center justify-content-between small mb-1">
-                            <span class="text-muted">Trạng thái thanh toán:</span>
-                            <span class="badge bg-success"><i class="fa-solid fa-check-double me-1"></i>Đã thanh toán thực tế (SePay VietQR)</span>
-                        </div>
-                        <?php if (!empty($last_order['payment_ref'])): ?>
-                        <div class="d-flex justify-content-between small mb-1">
-                            <span class="text-muted">Nội dung đối soát:</span>
-                            <strong class="text-accent"><?= $e((string) $last_order['payment_ref']) ?></strong>
-                        </div>
-                        <?php endif; ?>
-                        <?php if (!empty($last_order['payment_tx_id'])): ?>
-                        <div class="d-flex justify-content-between small">
-                            <span class="text-muted">Mã giao dịch ngân hàng:</span>
-                            <strong><?= $e((string) $last_order['payment_tx_id']) ?></strong>
-                        </div>
-                        <?php endif; ?>
+                    <?php if (($last_order['payment_method'] ?? '') === 'bank_transfer' && ($last_order['payment_status'] ?? 'unpaid') !== 'paid' && !empty($last_order['order_id'])):
+                        $orderId = (int) $last_order['order_id'];
+                        $amount = (int) round((float) ($last_order['total_amount'] ?? 0));
+                        $addInfo = rawurlencode('SKYMODE DH' . $orderId);
+                    ?>
+                    <div class="text-center mt-3 pt-3 border-top">
+                        <div class="small fw-bold text-dark mb-2">Quét mã VietQR để hoàn tất chuyển khoản</div>
+                        <img src="https://img.vietqr.io/image/MB-0971186973-compact2.png?amount=<?= $amount ?>&addInfo=<?= $addInfo ?>&accountName=SKYMODE%20FASHION" alt="VietQR" style="width:200px;max-width:100%;border-radius:14px;border:1px solid #d7e8f8;background:#fff;padding:6px;">
+                        <div class="small text-muted mt-2">Nội dung CK: <strong class="text-accent">SKYMODE DH<?= $orderId ?></strong></div>
                     </div>
                     <?php endif; ?>
                 </div>

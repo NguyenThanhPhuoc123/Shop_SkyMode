@@ -15,10 +15,28 @@ final class Order
         'card' => 'Thẻ Tín dụng / Ghi nợ / NAPAS',
     ];
 
+    public const PAYMENT_STATUSES = [
+        'unpaid' => 'Chưa thanh toán',
+        'paid' => 'Đã thanh toán',
+        'failed' => 'Thanh toán thất bại',
+        'refunded' => 'Đã hoàn tiền',
+    ];
+
     public static function paymentMethodLabel(?string $method): string
     {
         $key = (string) ($method ?: 'cod');
         return self::PAYMENT_METHODS[$key] ?? self::PAYMENT_METHODS['cod'];
+    }
+
+    public static function isOnlinePaymentMethod(?string $method): bool
+    {
+        return in_array((string) $method, ['bank_transfer', 'ewallet', 'card'], true);
+    }
+
+    public static function paymentStatusLabel(?string $status): string
+    {
+        $key = (string) ($status ?: 'unpaid');
+        return self::PAYMENT_STATUSES[$key] ?? self::PAYMENT_STATUSES['unpaid'];
     }
 
     public function __construct(

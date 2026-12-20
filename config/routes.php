@@ -82,10 +82,9 @@ return static function (Router $router): void {
     $router->get('/order-success', [CheckoutController::class, 'success']);
     $router->get('/ordersuccess.php', [CheckoutController::class, 'success']);
 
-    // Real VietQR Payment Gate & SePay Verification
-    $router->get('/checkout/vietqr', [CheckoutController::class, 'vietqr'], [AuthMiddleware::class]);
-    $router->get('/api/payment/vietqr-status', [CheckoutController::class, 'vietqrStatus'], [AuthMiddleware::class]);
-    $router->post('/api/payment/sepay-webhook', [CheckoutController::class, 'sepayWebhook']);
+    // Payment Gateway Sandbox (VNPay / MoMo / VietQR Simulator)
+    $router->get('/payment/sandbox', [CheckoutController::class, 'sandbox'], [AuthMiddleware::class]);
+    $router->post('/payment/sandbox/confirm', [CheckoutController::class, 'confirmSandbox'], [AuthMiddleware::class]);
 
     // Customer Orders (protected)
     $router->get('/my-orders', [OrderController::class, 'index'], [AuthMiddleware::class]);

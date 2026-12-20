@@ -128,8 +128,8 @@ final class OrderRepository
 
             // 2. Tạo đơn hàng
             $stmt = $this->pdo->prepare(
-                'INSERT INTO orders (user_id, total_amount, coupon_code, discount_amount, payment_method, payment_status, full_name, phone, address, note)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                'INSERT INTO orders (user_id, total_amount, coupon_code, discount_amount, payment_method, full_name, phone, address, note)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
             );
             $stmt->execute([
                 $userId,
@@ -137,17 +137,12 @@ final class OrderRepository
                 $couponCode,
                 $discountAmount,
                 $paymentMethod,
-                'unpaid',
                 $fullName,
                 $phone,
                 $address,
                 $note,
             ]);
             $orderId = (int) $this->pdo->lastInsertId();
-
-            $paymentRef = 'SKYMODEDH' . $orderId;
-            $refStmt = $this->pdo->prepare('UPDATE orders SET payment_ref = ? WHERE id = ?');
-            $refStmt->execute([$paymentRef, $orderId]);
 
             // 3. Lưu chi tiết đơn hàng kèm size & màu đã chọn
             $detailStmt = $this->pdo->prepare(
@@ -286,70 +281,6 @@ final class OrderRepository
         return $stmt->fetchAll();
     }
 
-    public function markAsPaid(int $orderId, string $txId, ?string $paidAt = null): bool
-    {
-        $this->pdo->beginTransaction();
-        try {
-            $stmt = $this->pdo->prepare('SELECT id, status, payment_status FROM orders WHERE id = ? FOR UPDATE');
-            $stmt->execute([$orderId]);
-            $row = $stmt->fetch();
-            if (!is_array($row)) {
-                $this->pdo->rollBack();
-                return false;
-            }
-            if ((string) ($row['payment_status'] ?? '') === 'paid') {
-                $this->pdo->commit();
-                return true;
-            }
-            if ((string) ($row['status'] ?? '') === 'cancelled') {
-                $this->pdo->rollBack();
-                return false;
-            }
-
-            $nextStatus = (string) ($row['status'] ?? 'pending') === 'pending' ? 'processing' : (string) $row['status'];
-            $paidTimestamp = $paidAt !== null && trim($paidAt) !== '' ? trim($paidAt) : date('Y-m-d H:i:s');
-
-            $upd = $this->pdo->prepare(
-                "UPDATE orders
-                 SET payment_status = 'paid', payment_tx_id = ?, paid_at = ?, status = ?
-                 WHERE id = ?",
-            );
-            $upd->execute([$txId, $paidTimestamp, $nextStatus, $orderId]);
-
-            $this->pdo->commit();
-            return true;
-        } catch (Throwable $e) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
-            throw $e;
-        }
-    }
-
-    public function expireUnpaidOrder(int $orderId): bool
-    {
-        $this->pdo->beginTransaction();
-        try {
-            $stmt = $this->pdo->prepare(
-                "UPDATE orders
-                 SET status = 'cancelled', payment_status = 'expired'
-                 WHERE id = ? AND status = 'pending' AND payment_status = 'unpaid'",
-            );
-            $stmt->execute([$orderId]);
-            $changed = $stmt->rowCount() > 0;
-            if ($changed) {
-                $this->restoreStockForOrder($orderId);
-            }
-            $this->pdo->commit();
-            return $changed;
-        } catch (Throwable $e) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
-            throw $e;
-        }
-    }
-
     public function cancelPendingByUser(int $orderId, int $userId): void
     {
         $this->pdo->beginTransaction();
@@ -369,6 +300,41 @@ final class OrderRepository
             }
             throw $e;
         }
+    }
+
+    public function updatePaymentResult(
+        int $orderId,
+        string $paymentStatus,
+        ?string $transactionId = null,
+        bool $markProcessingIfPending = false,
+    ): void {
+        $allowed = ['unpaid', 'paid', 'failed', 'refunded'];
+        if (!in_array($paymentStatus, $allowed, true)) {
+            return;
+        }
+
+        if ($paymentStatus === 'paid') {
+            $sql = $markProcessingIfPending
+                ? "UPDATE orders
+                   SET payment_status = 'paid',
+                       payment_transaction_id = ?,
+                       paid_at = NOW(),
+                       status = CASE WHEN status = 'pending' THEN 'processing' ELSE status END
+                   WHERE id = ?"
+                : "UPDATE orders
+                   SET payment_status = 'paid',
+                       payment_transaction_id = ?,
+                       paid_at = NOW()
+                   WHERE id = ?";
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute([$transactionId, $orderId]);
+            return;
+        }
+
+        $stmt = $this->pdo->prepare(
+            'UPDATE orders SET payment_status = ?, payment_transaction_id = COALESCE(?, payment_transaction_id) WHERE id = ?',
+        );
+        $stmt->execute([$paymentStatus, $transactionId, $orderId]);
     }
 
     public function updateStatus(int $orderId, string $status): void

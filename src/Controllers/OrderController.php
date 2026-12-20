@@ -18,6 +18,8 @@ final class OrderController
         $page = (int) $request->query('page', 1);
 
         $data = (new OrderService())->userOrders((int) $user['id'], $page, 5);
+        $data['flash_info'] = (string) Session::pull('orders_flash_info', '');
+        $data['flash_error'] = (string) Session::pull('orders_flash_error', '');
         return View::render('shop/my-orders', $request, $data);
     }
 
