@@ -14,7 +14,7 @@
                 <img src="<?= $e($uploadUrl('bannner1.jpg')) ?>" class="d-block w-100 hero-slide-img" alt="Thời trang xanh hiện đại">
             </div>
             <div class="carousel-item">
-                <img src="<?= $e($uploadUrl('bannner2.jpg')) ?>" class="d-block w-100 hero-slide-img" alt="Black Friday Sale">
+                <img src="<?= $e($uploadUrl('bannner2.webp')) ?>" class="d-block w-100 hero-slide-img" alt="Black Friday Sale">
             </div>
             <div class="carousel-item">
                 <img src="<?= $e($uploadUrl('banner1.webp')) ?>" class="d-block w-100 hero-slide-img" alt="Xu hướng mới">
