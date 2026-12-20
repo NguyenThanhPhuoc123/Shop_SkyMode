@@ -194,16 +194,14 @@ final class PaymentSandboxService
         }
 
         if ($action === 'cancel') {
-            $this->orders->updatePaymentResult($orderId, 'failed', $txnId, false);
-            $this->orders->cancelPendingByUser($orderId, (int) $order['user_id']);
+            $this->orders->deleteUnpaidPendingOrder($orderId, $userId, $isAdmin);
 
             return [
                 'ok' => true,
                 'outcome' => 'cancelled',
                 'order_id' => $orderId,
-                'payment_status' => 'failed',
-                'transaction_id' => $txnId,
-                'message' => 'Bạn đã hủy giao dịch thanh toán. Đơn hàng đã được hủy và hoàn lại tồn kho.',
+                'payment_status' => 'unpaid',
+                'message' => 'Bạn đã hủy thanh toán. Giao dịch chưa hoàn tất đã được gỡ bỏ và hoàn lại tồn kho.',
             ];
         }
 

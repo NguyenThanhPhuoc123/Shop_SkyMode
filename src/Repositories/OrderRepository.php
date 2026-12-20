@@ -302,6 +302,55 @@ final class OrderRepository
         }
     }
 
+    public function deleteUnpaidPendingOrder(int $orderId, int $userId, bool $isAdmin = false): bool
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $stmt = $this->pdo->prepare(
+                'SELECT id, user_id, status, payment_status, coupon_code FROM orders WHERE id = ? FOR UPDATE',
+            );
+            $stmt->execute([$orderId]);
+            $order = $stmt->fetch();
+
+            if (!is_array($order)) {
+                $this->pdo->rollBack();
+                return false;
+            }
+            if (!$isAdmin && (int) $order['user_id'] !== $userId) {
+                $this->pdo->rollBack();
+                return false;
+            }
+            if (
+                (string) ($order['status'] ?? '') !== 'pending' ||
+                (string) ($order['payment_status'] ?? '') === 'paid'
+            ) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $this->restoreStockForOrder($orderId);
+
+            $couponCode = trim((string) ($order['coupon_code'] ?? ''));
+            if ($couponCode !== '') {
+                $couponStmt = $this->pdo->prepare(
+                    'UPDATE coupons SET used_count = GREATEST(0, used_count - 1) WHERE UPPER(code) = UPPER(?)',
+                );
+                $couponStmt->execute([$couponCode]);
+            }
+
+            $delStmt = $this->pdo->prepare('DELETE FROM orders WHERE id = ?');
+            $delStmt->execute([$orderId]);
+
+            $this->pdo->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     public function updatePaymentResult(
         int $orderId,
         string $paymentStatus,

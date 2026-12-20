@@ -314,7 +314,7 @@ function submitSandbox(action) {
         Swal.fire({
             icon: 'warning',
             title: 'Hủy giao dịch thanh toán?',
-            text: 'Đơn hàng sẽ được hủy và số lượng tồn kho sẽ tự động hoàn lại.',
+            text: 'Giao dịch chưa thanh toán sẽ không được lưu thành đơn hàng và tồn kho sẽ tự động hoàn lại.',
             showCancelButton: true,
             confirmButtonText: 'Đồng ý hủy',
             cancelButtonText: 'Ở lại thanh toán',
