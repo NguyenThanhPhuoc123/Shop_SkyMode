@@ -44,8 +44,8 @@ final class Env
             self::$values[$key] = $value;
             $_ENV[$key] = $value;
             $_SERVER[$key] = $value;
-            if (getenv($key) === false) {
-                putenv($key . '=' . $value);
+            if (function_exists('putenv') && getenv($key) === false) {
+                @putenv($key . '=' . $value);
             }
         }
     }
