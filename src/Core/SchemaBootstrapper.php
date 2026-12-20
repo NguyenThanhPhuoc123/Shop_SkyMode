@@ -14,7 +14,7 @@ use Throwable;
  */
 final class SchemaBootstrapper
 {
-    private const VERSION_FLAG = 'schema_group1_v11.flag';
+    private const VERSION_FLAG = 'schema_group1_v12.flag';
 
     public static function ensure(bool $force = false): void
     {
@@ -243,6 +243,17 @@ final class SchemaBootstrapper
                  SET `name` = 'ÁO NAM', `slug` = 'ao-nam', `gender` = 'nam'
                  WHERE LOWER(`name`) LIKE '%polo%nam%' OR LOWER(`slug`) IN ('polo', 'ao-polo-nam')",
             );
+        }
+
+        // 10. Đảm bảo thư mục & toàn bộ tệp ảnh trong storage/uploads/ có quyền đọc công khai (0644) cho Apache
+        $uploadsDir = (string) Config::get('app.paths.uploads', dirname(__DIR__, 2) . '/storage/uploads');
+        if (is_dir($uploadsDir)) {
+            @chmod($uploadsDir, 0755);
+            foreach (glob($uploadsDir . '/*') ?: [] as $uploadFile) {
+                if (is_file($uploadFile)) {
+                    @chmod($uploadFile, 0644);
+                }
+            }
         }
     }
 

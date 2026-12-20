@@ -34,6 +34,7 @@ final class UploadService
         $target = $this->uploadsDir() . '/' . $filename;
 
         if (@move_uploaded_file((string) $file['tmp_name'], $target)) {
+            @chmod($target, 0644);
             return $filename;
         }
 
@@ -61,6 +62,7 @@ final class UploadService
             $filename = time() . '_' . $key . '_' . $this->sanitizeFilename($name);
             $target = $this->uploadsDir() . '/' . $filename;
             if (@move_uploaded_file((string) $tmpName, $target)) {
+                @chmod($target, 0644);
                 $stored[] = $filename;
             }
         }

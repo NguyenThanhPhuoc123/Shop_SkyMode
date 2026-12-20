@@ -11,7 +11,7 @@
 
         <div class="carousel-inner">
             <div class="carousel-item active">
-                <img src="<?= $e($uploadUrl('bannner1.jpg')) ?>" class="d-block w-100 hero-slide-img" alt="Thời trang xanh hiện đại">
+                <img src="<?= $e($uploadUrl('bannner1.webp')) ?>" class="d-block w-100 hero-slide-img" alt="Thời trang xanh hiện đại">
             </div>
             <div class="carousel-item">
                 <img src="<?= $e($uploadUrl('bannner2.webp')) ?>" class="d-block w-100 hero-slide-img" alt="Black Friday Sale">
@@ -193,7 +193,7 @@
 <div class="container my-5">
     <div class="row g-4 align-items-stretch">
         <div class="col-lg-5">
-            <div class="home-lookbook h-100">
+            <div class="home-lookbook h-100" style="background-image: linear-gradient(180deg, rgba(11, 23, 39, 0.05), rgba(11, 23, 39, 0.88)), url('<?= $e($uploadUrl('fashion_lookbook.webp')) ?>');">
                 <div class="home-lookbook-content">
                     <span class="section-eyebrow mb-3"><i class="fa-solid fa-star"></i> Lookbook</span>
                     <h3 class="fw-bold mb-2">Phối xanh thanh lịch, mặc đẹp cả tuần</h3>
