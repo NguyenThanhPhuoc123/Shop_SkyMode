@@ -106,7 +106,7 @@ jobs:
           set net:timeout 30
           set net:max-retries 5
           set net:reconnect-interval-base 3
-          mirror --reverse --ignore-time --parallel=2 --verbose=1 \
+          mirror --reverse --ignore-time --no-perms --no-umask --parallel=2 --verbose=1 \
             --exclude-glob .git/ \
             --exclude-glob .git* \
             --exclude-glob .github/ \
