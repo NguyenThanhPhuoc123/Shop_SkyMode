@@ -1409,10 +1409,27 @@ body {
 
   /* Hero carousel on phones */
   .hero-slide-img {
-    height: 205px !important;
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 16 / 9;
+    min-height: 185px;
+    max-height: 240px;
+    object-fit: cover !important;
+    object-position: center !important;
   }
   .hero-dots {
     margin-bottom: 8px;
+  }
+  .home-lookbook {
+    min-height: 260px !important;
+    background-position: center top !important;
+  }
+  .news-card-img {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 16 / 10;
+    object-fit: cover !important;
+    object-position: center !important;
   }
 
   /* Feature cards compact on phones */
@@ -1458,7 +1475,23 @@ body {
   }
   .prod-img-box,
   .img-box {
-    height: 175px !important;
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 4 / 5;
+    background: #f8fbff !important;
+  }
+  .prod-img-box a,
+  .img-box a {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .prod-img-box img,
+  .img-box img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: top center !important;
   }
   .prod-card .card-body {
     padding: 10px 8px 12px !important;
@@ -1556,8 +1589,25 @@ body {
     padding: 12px 0 !important;
   }
   .main-img-box {
-    height: 300px !important;
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 4 / 5;
+    max-height: 420px;
+    background: #f8fbff !important;
     border-radius: 18px !important;
+  }
+  .main-img-box a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+  .main-img-box img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    object-position: center !important;
   }
   .product-info-panel {
     padding: 18px 16px !important;
