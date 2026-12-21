@@ -41,7 +41,7 @@
                         <a href="<?= $e($url('/category?slug=' . urlencode((string) $c['slug']))) ?>" class="cat-link py-2 px-2 mb-1 <?= $slug === $c['slug'] ? 'active' : '' ?>">
                             <span class="d-flex align-items-center gap-2">
                                 <?php if (!empty($c['preview_image'])): ?>
-                                    <img src="<?= $e($uploadUrl($c['preview_image'])) ?>" class="sidebar-cat-thumb" alt="<?= $e($c['name']) ?>">
+                                    <img src="<?= $e($uploadUrl($c['preview_image'])) ?>" class="sidebar-cat-thumb" alt="<?= $e($c['name']) ?>" loading="lazy" decoding="async">
                                 <?php else: ?>
                                     <span class="sidebar-cat-thumb"><i class="fa-solid fa-shirt"></i></span>
                                 <?php endif; ?>
@@ -60,7 +60,7 @@
                         <a href="<?= $e($url('/category?slug=' . urlencode((string) $c['slug']))) ?>" class="cat-link py-2 px-2 mb-1 <?= $slug === $c['slug'] ? 'active' : '' ?>">
                             <span class="d-flex align-items-center gap-2">
                                 <?php if (!empty($c['preview_image'])): ?>
-                                    <img src="<?= $e($uploadUrl($c['preview_image'])) ?>" class="sidebar-cat-thumb" alt="<?= $e($c['name']) ?>">
+                                    <img src="<?= $e($uploadUrl($c['preview_image'])) ?>" class="sidebar-cat-thumb" alt="<?= $e($c['name']) ?>" loading="lazy" decoding="async">
                                 <?php else: ?>
                                     <span class="sidebar-cat-thumb"><i class="fa-solid fa-person-dress"></i></span>
                                 <?php endif; ?>
@@ -80,7 +80,7 @@
                         <a href="<?= $e($url('/category?slug=' . urlencode((string) $c['slug']))) ?>" class="cat-link py-2 px-2 mb-1 <?= $slug === $c['slug'] ? 'active' : '' ?>">
                             <span class="d-flex align-items-center gap-2">
                                 <?php if (!empty($c['preview_image'])): ?>
-                                    <img src="<?= $e($uploadUrl($c['preview_image'])) ?>" class="sidebar-cat-thumb" alt="<?= $e($c['name']) ?>">
+                                    <img src="<?= $e($uploadUrl($c['preview_image'])) ?>" class="sidebar-cat-thumb" alt="<?= $e($c['name']) ?>" loading="lazy" decoding="async">
                                 <?php else: ?>
                                     <span class="sidebar-cat-thumb"><i class="fa-solid fa-bag-shopping"></i></span>
                                 <?php endif; ?>
@@ -129,7 +129,7 @@
                     <div class="card prod-card h-100">
                         <div class="img-box">
                             <a href="<?= $e($url('/product-detail?slug=' . urlencode((string) $p['slug']))) ?>">
-                                <img src="<?= $e($uploadUrl($p['main_image'])) ?>" alt="<?= $e($p['name']) ?>">
+                                <img src="<?= $e($uploadUrl($p['main_image'])) ?>" alt="<?= $e($p['name']) ?>" loading="lazy" decoding="async">
                             </a>
                             <?php if ($stock <= 0): ?>
                                 <div class="watermark stock-out-badge">Hết hàng</div>

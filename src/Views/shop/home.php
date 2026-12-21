@@ -89,7 +89,7 @@
                     <div class="card prod-card h-100">
                         <div class="prod-img-box">
                             <a href="<?= $e($url('/product-detail?slug=' . urlencode((string) $p['slug']))) ?>">
-                                <img src="<?= $e($uploadUrl($p['main_image'])) ?>" alt="<?= $e($p['name']) ?>">
+                                <img src="<?= $e($uploadUrl($p['main_image'])) ?>" alt="<?= $e($p['name']) ?>" loading="lazy" decoding="async">
                             </a>
                             <?php if ($stock <= 0): ?>
                                 <div class="watermark stock-out-badge">Hết hàng</div>
@@ -150,7 +150,7 @@
             <div class="card prod-card h-100">
                 <div class="prod-img-box">
                     <a href="<?= $e($url('/product-detail?slug=' . urlencode((string) $p['slug']))) ?>">
-                        <img src="<?= $e($uploadUrl($p['main_image'])) ?>" alt="<?= $e($p['name']) ?>">
+                        <img src="<?= $e($uploadUrl($p['main_image'])) ?>" alt="<?= $e($p['name']) ?>" loading="lazy" decoding="async">
                     </a>
                     <?php if ($stock <= 0): ?>
                         <div class="watermark stock-out-badge">Hết hàng</div>

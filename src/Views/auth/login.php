@@ -17,6 +17,12 @@
                 <p class="text-muted small">Chào mừng bạn trở lại với SkyMode</p>
             </div>
 
+            <?php if (!empty($success)): ?>
+                <div class="alert alert-success py-2 small">
+                    <i class="fa-solid fa-circle-check me-1"></i><?= $e($success) ?>
+                </div>
+            <?php endif; ?>
+
             <?php if (!empty($error)): ?>
                 <div class="alert alert-danger py-2 small"><?= $e($error) ?></div>
             <?php endif; ?>
@@ -27,7 +33,10 @@
                     <input type="email" name="email" class="form-control" placeholder="example@gmail.com" required>
                 </div>
                 <div class="mb-4">
-                    <label class="form-label small fw-bold">Mật khẩu</label>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label small fw-bold mb-0">Mật khẩu</label>
+                        <a href="<?= $e($url('/forgot-password')) ?>" class="small text-decoration-none fw-semibold" style="color: #075fb8;">Quên mật khẩu?</a>
+                    </div>
                     <input type="password" name="password" class="form-control" placeholder="••••••••" required>
                 </div>
                 <button type="submit" class="btn btn-login w-100 fw-bold mb-3">ĐĂNG NHẬP</button>

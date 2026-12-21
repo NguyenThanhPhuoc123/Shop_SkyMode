@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Core\Database;
+use App\Core\SchemaBootstrapper;
 use App\Core\Session;
 use App\Models\Category;
 use App\Models\News;
@@ -18,6 +19,7 @@ use App\Repositories\CategoryRepository;
 use App\Repositories\CouponRepository;
 use App\Repositories\NewsRepository;
 use App\Repositories\OrderRepository;
+use App\Repositories\PasswordResetRepository;
 use App\Repositories\ProductRepository;
 use App\Repositories\ReviewRepository;
 use App\Repositories\UserRepository;
@@ -28,6 +30,7 @@ use App\Services\CategoryService;
 use App\Services\CouponService;
 use App\Services\NewsService;
 use App\Services\OrderService;
+use App\Services\PasswordResetService;
 use App\Services\ProductService;
 use App\Services\ReviewService;
 use App\Services\UserService;
@@ -553,6 +556,68 @@ final class RepositoryAndServiceIntegrationTest
             }
             if ($userId !== null) {
                 $userService->delete($userId);
+            }
+        }
+    }
+
+    public function testForgotPasswordOtpResetFlow(): void
+    {
+        $pdo = Database::connection();
+        SchemaBootstrapper::migrate($pdo);
+
+        $userRepo = new UserRepository($pdo);
+        $resetRepo = new PasswordResetRepository($pdo);
+        $authService = new AuthService($userRepo);
+        $resetService = new PasswordResetService($userRepo, $resetRepo, true);
+
+        $suffix = (string) hrtime(true);
+        $email = 'reset_test_' . $suffix . '@example.com';
+        $userId = null;
+
+        try {
+            // 1. Unknown email must fail
+            $unknown = $resetService->requestReset('nonexistent_' . $suffix . '@example.com');
+            $this->assertSame(false, $unknown['ok'], 'Unknown email password reset should fail');
+
+            // 2. Register user & request OTP
+            $reg = $authService->register('Reset Tester', $email, 'OldPass123!', '0911223344', 'HCM');
+            $this->assertSame(true, $reg['ok'], 'Test user registration should succeed');
+            $userRow = $userRepo->findByEmail($email);
+            $this->assertTrue($userRow !== null, 'Registered user must exist');
+            $userId = (int) $userRow['id'];
+
+            $req = $resetService->requestReset($email);
+            $this->assertSame(true, $req['ok'], 'OTP generation for valid user should succeed');
+            $otp = (string) ($req['otp'] ?? '');
+            $this->assertSame(6, strlen($otp), 'Generated OTP must be 6 digits');
+
+            // 3. Wrong OTP must fail and increment attempts
+            $wrongOtp = $otp === '000000' ? '999999' : '000000';
+            $badOtpRes = $resetService->resetPassword($email, $wrongOtp, 'NewPass456!', 'NewPass456!');
+            $this->assertSame(false, $badOtpRes['ok'], 'Wrong OTP must be rejected');
+
+            // 4. Mismatched confirm password must fail
+            $mismatchRes = $resetService->resetPassword($email, $otp, 'NewPass456!', 'Different789!');
+            $this->assertSame(false, $mismatchRes['ok'], 'Mismatched password confirmation must fail');
+
+            // 5. Valid OTP + valid password succeeds
+            $okRes = $resetService->resetPassword($email, $otp, 'NewPass456!', 'NewPass456!');
+            $this->assertSame(true, $okRes['ok'], 'Valid OTP password reset must succeed');
+
+            // 6. Reusing the same OTP must be rejected (single-use)
+            $reuseRes = $resetService->resetPassword($email, $otp, 'Another789!', 'Another789!');
+            $this->assertSame(false, $reuseRes['ok'], 'Used OTP must not be reusable');
+
+            // 7. Old password fails login, new password succeeds
+            $oldLogin = $authService->attemptLogin($email, 'OldPass123!');
+            $this->assertSame(false, $oldLogin['ok'], 'Old password must no longer work');
+            $newLogin = $authService->attemptLogin($email, 'NewPass456!');
+            $this->assertSame(true, $newLogin['ok'], 'New password must log in successfully');
+        } finally {
+            Session::destroy();
+            if ($userId !== null) {
+                $resetRepo->deleteByUserId($userId);
+                $userRepo->delete($userId);
             }
         }
     }

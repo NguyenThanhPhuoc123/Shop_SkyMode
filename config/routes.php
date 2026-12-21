@@ -107,6 +107,16 @@ return static function (Router $router): void {
     $router->post('/register', [AuthController::class, 'register']);
     $router->post('/register.php', [AuthController::class, 'register']);
 
+    $router->get('/forgot-password', [AuthController::class, 'showForgotPassword']);
+    $router->get('/forgot-password.php', [AuthController::class, 'showForgotPassword']);
+    $router->post('/forgot-password', [AuthController::class, 'requestPasswordReset']);
+    $router->post('/forgot-password.php', [AuthController::class, 'requestPasswordReset']);
+
+    $router->get('/reset-password', [AuthController::class, 'showResetPassword']);
+    $router->get('/reset-password.php', [AuthController::class, 'showResetPassword']);
+    $router->post('/reset-password', [AuthController::class, 'resetPassword']);
+    $router->post('/reset-password.php', [AuthController::class, 'resetPassword']);
+
     $router->get('/logout', [AuthController::class, 'logout']);
     $router->get('/logout.php', [AuthController::class, 'logout']);
 

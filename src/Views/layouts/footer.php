@@ -87,5 +87,56 @@
 </div>
 <link rel="stylesheet" href="<?= $e($asset('css/assistant-widget.css?v=20261220mobile1')) ?>" />
 <script src="<?= $e($asset('js/assistant-widget.js?v=20261220')) ?>"></script>
+<script>
+(function () {
+    const MAX_RETRIES = 4;
+    const BASE_DELAYS = [450, 1200, 2400, 4000];
+
+    function scheduleRetry(img) {
+        if (!img || img.tagName !== 'IMG') return;
+        const src = img.getAttribute('src') || '';
+        if (!src || src.indexOf('/uploads/') === -1) return;
+
+        const attempt = parseInt(img.dataset.imgRetry || '0', 10);
+        if (attempt >= MAX_RETRIES || img.dataset.imgRetrying === '1') return;
+
+        const nextAttempt = attempt + 1;
+        img.dataset.imgRetry = String(nextAttempt);
+        img.dataset.imgRetrying = '1';
+
+        const baseSrc = img.dataset.origSrc || src.replace(/([?&])_r=\d+(&?)/, function (_, p1, p2) {
+            return p2 ? p1 : '';
+        });
+        img.dataset.origSrc = baseSrc;
+
+        const jitter = Math.floor(Math.random() * 550);
+        const delay = (BASE_DELAYS[nextAttempt - 1] || 3000) + jitter;
+
+        window.setTimeout(function () {
+            img.dataset.imgRetrying = '0';
+            if (img.complete && img.naturalWidth > 0) return;
+            const sep = baseSrc.indexOf('?') === -1 ? '?' : '&';
+            img.src = baseSrc + sep + '_r=' + nextAttempt;
+        }, delay);
+    }
+
+    document.addEventListener('error', function (e) {
+        if (e.target && e.target.tagName === 'IMG') {
+            scheduleRetry(e.target);
+        }
+    }, true);
+
+    function checkBrokenImages() {
+        document.querySelectorAll('img[src*="/uploads/"]').forEach(function (img) {
+            if (img.complete && img.naturalWidth === 0) {
+                scheduleRetry(img);
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', checkBrokenImages);
+    window.addEventListener('load', checkBrokenImages);
+})();
+</script>
 </body>
 </html>

@@ -99,6 +99,8 @@ final class RouteAndMiddlewareTest
                 ['/news', []],
                 ['/cart', []],
                 ['/register', []],
+                ['/forgot-password', []],
+                ['/reset-password', []],
             ]
             as [$pubPath, $query]
         ) {

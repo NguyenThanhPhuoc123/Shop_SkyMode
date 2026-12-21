@@ -14,7 +14,7 @@ use Throwable;
  */
 final class SchemaBootstrapper
 {
-    private const VERSION_FLAG = 'schema_group1_v12.flag';
+    private const VERSION_FLAG = 'schema_group1_v13.flag';
 
     public static function ensure(bool $force = false): void
     {
@@ -245,7 +245,25 @@ final class SchemaBootstrapper
             );
         }
 
-        // 10. Đảm bảo thư mục & toàn bộ tệp ảnh trong storage/uploads/ có quyền đọc công khai (0644) cho Apache
+        // 10. Bảng password_resets (Mã OTP đặt lại mật khẩu có thời hạn & dùng 1 lần)
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS `password_resets` (
+                `id` INT(11) NOT NULL AUTO_INCREMENT,
+                `user_id` INT(11) NOT NULL,
+                `email` VARCHAR(100) NOT NULL,
+                `token_hash` VARCHAR(255) NOT NULL,
+                `attempts` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+                `expires_at` DATETIME NOT NULL,
+                `used_at` DATETIME NULL DEFAULT NULL,
+                `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (`id`),
+                KEY `idx_password_resets_email` (`email`),
+                KEY `idx_password_resets_user` (`user_id`),
+                CONSTRAINT `fk_password_resets_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+        ");
+
+        // 11. Đảm bảo thư mục & toàn bộ tệp ảnh trong storage/uploads/ có quyền đọc công khai (0644) cho Apache
         $uploadsDir = (string) Config::get('app.paths.uploads', dirname(__DIR__, 2) . '/storage/uploads');
         if (is_dir($uploadsDir)) {
             @chmod($uploadsDir, 0755);

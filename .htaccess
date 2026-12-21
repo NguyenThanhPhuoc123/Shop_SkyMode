@@ -11,3 +11,9 @@
     RewriteCond %{REQUEST_URI} !/storage/uploads/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.(?:jpe?g|png|gif|webp|svg|ico|avif)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+</IfModule>
