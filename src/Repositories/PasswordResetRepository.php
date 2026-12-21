@@ -18,9 +18,7 @@ final class PasswordResetRepository
 
     public function invalidateActiveForUser(int $userId): void
     {
-        $stmt = $this->pdo->prepare(
-            'UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL',
-        );
+        $stmt = $this->pdo->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL');
         $stmt->execute([$userId]);
     }
 

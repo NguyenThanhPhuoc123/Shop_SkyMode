@@ -62,7 +62,8 @@ final class PasswordResetService
         if (!$this->hasAnyMailConfig()) {
             return [
                 'ok' => false,
-                'error' => 'Hệ thống chưa cấu hình dịch vụ gửi email (BREVO_API_KEY hoặc Gmail SMTP trong tệp .env). Vui lòng cấu hình để gửi mã OTP về hộp thư thật!',
+                'error' =>
+                    'Hệ thống chưa cấu hình dịch vụ gửi email (BREVO_API_KEY hoặc Gmail SMTP trong tệp .env). Vui lòng cấu hình để gửi mã OTP về hộp thư thật!',
             ];
         }
 
@@ -91,12 +92,8 @@ final class PasswordResetService
     /**
      * @return array{ok: bool, error?: string, message?: string}
      */
-    public function resetPassword(
-        string $email,
-        string $otp,
-        string $newPassword,
-        string $confirmPassword,
-    ): array {
+    public function resetPassword(string $email, string $otp, string $newPassword, string $confirmPassword): array
+    {
         $cleanEmail = strtolower(trim($email));
         $cleanOtp = preg_replace('/\D+/', '', trim($otp)) ?? '';
 
@@ -203,15 +200,15 @@ final class PasswordResetService
 
         $subject = '[SkyMode] Mã OTP đặt lại mật khẩu của bạn';
         $html = sprintf(
-            '<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;background:#ffffff;">'
-            . '<h2 style="color:#075fb8;margin:0 0 12px 0;">SkyMode — Khôi phục mật khẩu</h2>'
-            . '<p style="color:#1e293b;font-size:14px;">Xin chào <strong>%s</strong>,</p>'
-            . '<p style="color:#334155;font-size:14px;">Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản tại <strong>SkyMode Fashion</strong>. Vui lòng nhập mã OTP bên dưới:</p>'
-            . '<div style="font-size:30px;font-weight:700;letter-spacing:8px;color:#075fb8;background:#f0f9ff;border:1px dashed #38bdf8;padding:16px 20px;text-align:center;border-radius:10px;margin:18px 0;">%s</div>'
-            . '<p style="color:#475569;font-size:13px;line-height:1.5;">Mã có hiệu lực trong <strong>%d phút</strong> và chỉ sử dụng một lần duy nhất. Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.</p>'
-            . '<hr style="border:none;border-top:1px solid #e2e8f0;margin:18px 0;">'
-            . '<p style="color:#94a3b8;font-size:12px;margin:0;">SkyMode Fashion • Hệ thống tự động, vui lòng không trả lời email này.</p>'
-            . '</div>',
+            '<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;background:#ffffff;">' .
+                '<h2 style="color:#075fb8;margin:0 0 12px 0;">SkyMode — Khôi phục mật khẩu</h2>' .
+                '<p style="color:#1e293b;font-size:14px;">Xin chào <strong>%s</strong>,</p>' .
+                '<p style="color:#334155;font-size:14px;">Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản tại <strong>SkyMode Fashion</strong>. Vui lòng nhập mã OTP bên dưới:</p>' .
+                '<div style="font-size:30px;font-weight:700;letter-spacing:8px;color:#075fb8;background:#f0f9ff;border:1px dashed #38bdf8;padding:16px 20px;text-align:center;border-radius:10px;margin:18px 0;">%s</div>' .
+                '<p style="color:#475569;font-size:13px;line-height:1.5;">Mã có hiệu lực trong <strong>%d phút</strong> và chỉ sử dụng một lần duy nhất. Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.</p>' .
+                '<hr style="border:none;border-top:1px solid #e2e8f0;margin:18px 0;">' .
+                '<p style="color:#94a3b8;font-size:12px;margin:0;">SkyMode Fashion • Hệ thống tự động, vui lòng không trả lời email này.</p>' .
+                '</div>',
             htmlspecialchars($toName, ENT_QUOTES, 'UTF-8'),
             htmlspecialchars($otp, ENT_QUOTES, 'UTF-8'),
             self::TTL_MINUTES,
@@ -284,7 +281,8 @@ final class PasswordResetService
 
         return [
             'ok' => false,
-            'error' => 'Không thể gửi email OTP. Vui lòng kiểm tra lại cấu hình BREVO_API_KEY / Gmail SMTP trong .env (chi tiết đã ghi vào storage/logs/app.log).',
+            'error' =>
+                'Không thể gửi email OTP. Vui lòng kiểm tra lại cấu hình BREVO_API_KEY / Gmail SMTP trong .env (chi tiết đã ghi vào storage/logs/app.log).',
         ];
     }
 
