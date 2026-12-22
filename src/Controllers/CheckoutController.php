@@ -250,6 +250,15 @@ final class CheckoutController
         }
 
         if ($res['outcome'] === 'cancelled') {
+            $cartService = new CartService();
+            if ($cartService->checkoutItems() !== []) {
+                Session::set(
+                    'checkout_error',
+                    (string) ($res['message'] ??
+                        'Bạn đã hủy giao dịch thanh toán. Sản phẩm vẫn được giữ nguyên trong giỏ hàng.'),
+                );
+                return Response::redirect($request->url('/checkout'));
+            }
             Session::set('orders_flash_info', (string) ($res['message'] ?? 'Đã hủy giao dịch thanh toán.'));
             return Response::redirect($request->url('/my-orders'));
         }

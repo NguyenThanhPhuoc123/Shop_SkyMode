@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Core\Session;
 use App\Models\Order;
 use App\Repositories\CategoryRepository;
 use App\Repositories\OrderRepository;
@@ -43,10 +44,18 @@ final class OrderService
         }
 
         $safeMethod = array_key_exists($paymentMethod, Order::PAYMENT_METHODS) ? $paymentMethod : 'cod';
+        $isOnline = Order::isOnlinePaymentMethod($safeMethod);
         $subtotal = $this->cart->checkoutSubtotal();
         $couponService = new CouponService();
         $couponEval = $couponService->evaluateCartCoupon($this->cart, $subtotal);
         $finalTotal = $couponEval['final_total'];
+
+        // Nếu người dùng từng tạo đơn thanh toán online nhưng quay lại đặt mới mà chưa trả tiền, dọn đơn chờ cũ tránh trùng lặp
+        $previousPendingOnlineId = (int) Session::get('pending_online_order_id', 0);
+        if ($previousPendingOnlineId > 0) {
+            $this->orders->deleteUnpaidPendingOrder($previousPendingOnlineId, $userId, false);
+            Session::remove('pending_online_order_id');
+        }
 
         try {
             $orderId = $this->orders->createWithDetails(
@@ -60,8 +69,15 @@ final class OrderService
                 $couponEval['code'],
                 $couponEval['discount'],
                 $safeMethod,
+                !$isOnline,
             );
-            $this->cart->completeCheckout();
+
+            if ($isOnline) {
+                // Thanh toán trực tuyến: giữ nguyên giỏ hàng & chưa trừ kho cho đến khi thanh toán thành công
+                Session::set('pending_online_order_id', $orderId);
+            } else {
+                $this->cart->completeCheckout();
+            }
 
             return [
                 'ok' => true,

@@ -31,6 +31,7 @@ use App\Services\CouponService;
 use App\Services\NewsService;
 use App\Services\OrderService;
 use App\Services\PasswordResetService;
+use App\Services\PaymentSandboxService;
 use App\Services\ProductService;
 use App\Services\ReviewService;
 use App\Services\UserService;
@@ -292,7 +293,8 @@ final class RepositoryAndServiceIntegrationTest
             $lowCheck = $couponService->validateForSubtotal($couponCode, 100000);
             $this->assertSame(false, $lowCheck['ok'], 'Coupon below minimum order amount should fail');
 
-            // 5. Place order with coupon & size M (qty 2)
+            // 5. Place online order with coupon & size M (qty 2):
+            // Chưa thanh toán online thành công -> CHƯA trừ giỏ hàng, CHƯA trừ tồn kho, CHƯA tăng lượt coupon
             $cart = new CartService();
             $cart->clear();
             $cart->addProduct($prod, 2, 'M', 'Trắng');
@@ -301,6 +303,57 @@ final class RepositoryAndServiceIntegrationTest
             $this->assertSame(60000.0, $eval['discount'], '10% of 600,000 should be 60,000');
             $this->assertSame(540000.0, $eval['final_total'], 'Final total should be 540,000');
 
+            $sandbox = new PaymentSandboxService($orderRepo, $cart);
+
+            // 5a. Đặt đơn Ví điện tử -> nhập sai OTP -> hủy thanh toán: giỏ & tồn kho phải còn nguyên (không tăng kho ảo)
+            $placedCancelled = $orderService->placeOrder(
+                $userId,
+                'Int Tester',
+                '0912345678',
+                'HCM',
+                'Test cancel online',
+                'ewallet',
+            );
+            $this->assertSame(true, $placedCancelled['ok'], 'Unpaid online order creation should succeed');
+            $cancelOrderId = (int) $placedCancelled['order_id'];
+            $this->assertSame(1, count($cart->items()), 'Cart must remain intact before online payment succeeds');
+            $unpaidProd = $prodRepo->findById($prodId);
+            $this->assertSame(
+                ['S' => 3, 'M' => 2, 'L' => 0],
+                $unpaidProd['size_stocks'] ?? [],
+                'Stock must not decrement before online payment succeeds',
+            );
+            $this->assertSame(
+                0,
+                (int) ($couponRepo->findByCode($couponCode)['used_count'] ?? -1),
+                'Coupon usage must not increment before online payment succeeds',
+            );
+
+            $cancelSig = PaymentSandboxService::signPayload($cancelOrderId, 540000.0, 'ewallet');
+            $badOtpRes = $sandbox->processCallback($cancelOrderId, $userId, false, 'success', $cancelSig, '000000');
+            $this->assertSame(
+                'otp_error',
+                $badOtpRes['outcome'],
+                'Wrong OTP must fail without deducting stock or cart',
+            );
+            $this->assertSame(1, count($cart->items()), 'Cart must stay intact after wrong OTP');
+
+            $cancelRes = $sandbox->processCallback($cancelOrderId, $userId, false, 'cancel', $cancelSig);
+            $this->assertSame('cancelled', $cancelRes['outcome'], 'Cancel callback should delete unpaid online order');
+            $this->assertSame(
+                null,
+                $orderRepo->findById($cancelOrderId),
+                'Cancelled unpaid online order should be deleted',
+            );
+            $this->assertSame(1, count($cart->items()), 'Cart must stay intact after cancelling unpaid online payment');
+            $afterCancelProd = $prodRepo->findById($prodId);
+            $this->assertSame(
+                ['S' => 3, 'M' => 2, 'L' => 0],
+                $afterCancelProd['size_stocks'] ?? [],
+                'Cancelling unpaid online order must not inflate stock',
+            );
+
+            // 5b. Đặt lại đơn VietQR -> kiểm tra pending chưa trừ kho -> xác nhận thanh toán thành công mới trừ kho & xóa giỏ
             $placed1 = $orderService->placeOrder(
                 $userId,
                 'Int Tester',
@@ -312,11 +365,28 @@ final class RepositoryAndServiceIntegrationTest
             $this->assertSame(true, $placed1['ok'], 'Order placement should succeed');
             $orderId1 = (int) $placed1['order_id'];
 
+            $this->assertSame(1, count($cart->items()), 'Cart must remain intact while VietQR is unpaid');
+            $beforePayP = $prodRepo->findById($prodId);
+            $this->assertSame(
+                ['S' => 3, 'M' => 2, 'L' => 0],
+                $beforePayP['size_stocks'] ?? [],
+                'Size M stock must remain 2 before VietQR payment succeeds',
+            );
+            $this->assertTrue(
+                $orderService->adminOrders('pending', 1, 8)['orders'] !== [],
+                'Admin pending orders should include new unpaid online order',
+            );
+
+            $paySig = PaymentSandboxService::signPayload($orderId1, 540000.0, 'bank_transfer');
+            $paidRes = $sandbox->processCallback($orderId1, $userId, false, 'success', $paySig);
+            $this->assertSame('paid', $paidRes['outcome'], 'Online payment confirmation should succeed');
+            $this->assertSame([], $cart->items(), 'Cart must be cleared once online payment succeeds');
+
             $afterP = $prodRepo->findById($prodId);
             $this->assertSame(
                 ['S' => 3, 'M' => 0, 'L' => 0],
                 $afterP['size_stocks'] ?? [],
-                'Size M stock must decrement to 0',
+                'Size M stock must decrement to 0 after online payment succeeds',
             );
             $this->assertSame(3, (int) ($afterP['stock_quantity'] ?? -1), 'Total stock must sync to 3');
 
@@ -341,10 +411,6 @@ final class RepositoryAndServiceIntegrationTest
                 'Admin order detail should load',
             );
             $this->assertTrue($orderService->invoiceData($orderId1)['order'] !== null, 'Invoice data should load');
-            $this->assertTrue(
-                $orderService->adminOrders('pending', 1, 8)['orders'] !== [],
-                'Admin pending orders should include new order',
-            );
             $stats = $orderService->dashboardStats();
             $this->assertTrue(
                 isset($stats['revenue_total'], $stats['dates'], $stats['status_labels']),

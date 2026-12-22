@@ -367,6 +367,9 @@ ALTER TABLE `categories`
 
 UPDATE `categories` SET `gender` = 'nu' WHERE `id` IN (1, 2);
 
+INSERT IGNORE INTO `categories` (`name`, `slug`, `gender`) VALUES
+('QUẦN SHORT NAM', 'quan-short-nam', 'nam');
+
 ALTER TABLE `products`
   ADD COLUMN `discount_percent` tinyint(3) unsigned NOT NULL DEFAULT 0 AFTER `price`;
 

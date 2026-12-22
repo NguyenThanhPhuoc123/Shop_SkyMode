@@ -14,7 +14,7 @@ use Throwable;
  */
 final class SchemaBootstrapper
 {
-    private const VERSION_FLAG = 'schema_group1_v13.flag';
+    private const VERSION_FLAG = 'schema_group1_v15.flag';
 
     public static function ensure(bool $force = false): void
     {
@@ -270,6 +270,69 @@ final class SchemaBootstrapper
             foreach (glob($uploadsDir . '/*') ?: [] as $uploadFile) {
                 if (is_file($uploadFile)) {
                     @chmod($uploadFile, 0644);
+                }
+            }
+        }
+
+        // 12. Bổ sung danh mục "QUẦN SHORT NAM" thuộc nhóm Đồ Nam và sản phẩm mẫu nếu chưa tồn tại (idempotent)
+        $shortNamId = $pdo
+            ->query(
+                "SELECT id FROM `categories`
+                 WHERE `slug` = 'quan-short-nam'
+                    OR LOWER(`name`) LIKE '%quần short nam%'
+                    OR LOWER(`name`) LIKE '%quan short nam%'
+                 LIMIT 1",
+            )
+            ->fetchColumn();
+        if ($shortNamId === false) {
+            $stmtShort = $pdo->prepare(
+                "INSERT IGNORE INTO `categories` (`name`, `slug`, `gender`) VALUES (?, ?, 'nam')",
+            );
+            $stmtShort->execute(['QUẦN SHORT NAM', 'quan-short-nam']);
+            $shortNamId = $pdo
+                ->query("SELECT id FROM `categories` WHERE `slug` = 'quan-short-nam' LIMIT 1")
+                ->fetchColumn();
+        } else {
+            $stmtShortUpd = $pdo->prepare("UPDATE `categories` SET `gender` = 'nam' WHERE `id` = ?");
+            $stmtShortUpd->execute([(int) $shortNamId]);
+        }
+
+        if ($shortNamId !== false && (int) $shortNamId > 0) {
+            $shortSlug = 'quan-shorts-nam-the-thao-nam-8inch-sieu-nhe-co-gian-nang-dong';
+            $existingShortProdId = $pdo->prepare('SELECT id FROM `products` WHERE `slug` = ? LIMIT 1');
+            $existingShortProdId->execute([$shortSlug]);
+            $prodShortId = $existingShortProdId->fetchColumn();
+
+            if ($prodShortId === false) {
+                $insShortProd = $pdo->prepare(
+                    'INSERT INTO `products` (`category_id`, `name`, `slug`, `price`, `discount_percent`, `size`, `color`, `description`, `main_image`, `stock_quantity`)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                );
+                $insShortProd->execute([
+                    (int) $shortNamId,
+                    'Quần Shorts Nam Thể Thao Nam 8inch siêu nhẹ Co giãn - Năng động',
+                    $shortSlug,
+                    349000.0,
+                    5,
+                    'S, M, L, XL',
+                    'Xám',
+                    'Quần Shorts Thể Thao Nam 8 Inch Siêu Nhẹ là trang phục chuyên dụng cho chàng trong mọi buổi tập ngoài trời. Chất liệu polyamide siêu mảnh pha elastane chạm mát tức thì, co giãn bốn chiều và thoát ẩm nhanh. Định lượng 150gsm siêu nhẹ, chống nắng UPF 50+, chiều dài 8 inch cân bằng giữa độ che phủ và biên độ vận động.',
+                    '1797915185_quans1.webp',
+                    20,
+                ]);
+                $newShortId = (int) $pdo->lastInsertId();
+
+                if ($newShortId > 0) {
+                    $insImg = $pdo->prepare('INSERT INTO `product_images` (`product_id`, `image_path`) VALUES (?, ?)');
+                    $insImg->execute([$newShortId, '1797915185_0_quans2.webp']);
+                    $insImg->execute([$newShortId, '1797915185_1_quans3.webp']);
+
+                    $insSize = $pdo->prepare(
+                        'INSERT IGNORE INTO `product_size_stocks` (`product_id`, `size_name`, `stock_quantity`) VALUES (?, ?, ?)',
+                    );
+                    foreach (['S' => 5, 'M' => 5, 'L' => 5, 'XL' => 5] as $sz => $qty) {
+                        $insSize->execute([$newShortId, $sz, $qty]);
+                    }
                 }
             }
         }

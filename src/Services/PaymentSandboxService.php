@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Env;
+use App\Core\Session;
 use App\Models\Order;
 use App\Repositories\OrderRepository;
 
@@ -40,9 +41,10 @@ final class PaymentSandboxService
         ],
     ];
 
-    public function __construct(private ?OrderRepository $orders = null)
+    public function __construct(private ?OrderRepository $orders = null, private ?CartService $cart = null)
     {
         $this->orders = $orders ?? new OrderRepository();
+        $this->cart = $cart ?? new CartService();
     }
 
     /**
@@ -183,7 +185,21 @@ final class PaymentSandboxService
                 ];
             }
 
-            $this->orders->updatePaymentResult($orderId, 'paid', $txnId, true);
+            $confirm = $this->orders->confirmOnlinePaymentAndDeductStock($orderId, $txnId);
+            if (!$confirm['ok']) {
+                return [
+                    'ok' => false,
+                    'outcome' => 'failed',
+                    'order_id' => $orderId,
+                    'payment_status' => 'unpaid',
+                    'message' => (string) ($confirm['error'] ?? 'Không đủ tồn kho để hoàn tất thanh toán.'),
+                ];
+            }
+
+            if ((int) Session::get('pending_online_order_id', 0) === $orderId) {
+                $this->cart->completeCheckout();
+                Session::remove('pending_online_order_id');
+            }
 
             return [
                 'ok' => true,
@@ -199,13 +215,16 @@ final class PaymentSandboxService
 
         if ($action === 'cancel') {
             $this->orders->deleteUnpaidPendingOrder($orderId, $userId, $isAdmin);
+            if ((int) Session::get('pending_online_order_id', 0) === $orderId) {
+                Session::remove('pending_online_order_id');
+            }
 
             return [
                 'ok' => true,
                 'outcome' => 'cancelled',
                 'order_id' => $orderId,
                 'payment_status' => 'unpaid',
-                'message' => 'Bạn đã hủy giao dịch thanh toán.',
+                'message' => 'Bạn đã hủy giao dịch thanh toán. Sản phẩm vẫn được giữ nguyên trong giỏ hàng.',
             ];
         }
 

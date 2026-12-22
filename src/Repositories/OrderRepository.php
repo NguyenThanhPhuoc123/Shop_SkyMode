@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Core\Database;
+use App\Models\Order;
 use PDO;
 use Throwable;
 
@@ -15,6 +16,23 @@ final class OrderRepository
     public function __construct(?PDO $pdo = null)
     {
         $this->pdo = $pdo ?? Database::connection();
+    }
+
+    /**
+     * Xác định đơn hàng này đã thực hiện trừ tồn kho (và tăng lượt coupon) hay chưa:
+     * - COD: trừ kho ngay khi đặt hàng.
+     * - Thanh toán trực tuyến (VietQR / Ví / Thẻ): chỉ trừ kho khi thanh toán thành công (payment_status = 'paid').
+     *
+     * @param array<string, mixed> $order
+     */
+    private static function hasStockBeenDeducted(array $order): bool
+    {
+        $method = (string) ($order['payment_method'] ?? 'cod');
+        if (!Order::isOnlinePaymentMethod($method)) {
+            return true;
+        }
+
+        return (string) ($order['payment_status'] ?? 'unpaid') === 'paid';
     }
 
     /**
@@ -31,100 +49,13 @@ final class OrderRepository
         ?string $couponCode = null,
         float $discountAmount = 0.0,
         string $paymentMethod = 'cod',
+        bool $deductStockAndCoupon = true,
     ): int {
         $this->pdo->beginTransaction();
 
         try {
-            // 1. Kiểm tra & trừ tồn kho theo từng sản phẩm và từng Size (khóa dòng FOR UPDATE tránh bán vượt kho)
-            $grouped = [];
-            foreach ($cartItems as $item) {
-                $pid = (int) $item['product_id'];
-                $sizeKey = trim((string) ($item['size'] ?? ''));
-                $qty = max(1, (int) $item['quantity']);
-                $grouped[$pid]['total'] = ($grouped[$pid]['total'] ?? 0) + $qty;
-                $grouped[$pid]['by_size'][$sizeKey] = ($grouped[$pid]['by_size'][$sizeKey] ?? 0) + $qty;
-            }
-
-            $lockProdStmt = $this->pdo->prepare(
-                'SELECT id, name, stock_quantity FROM products WHERE id = ? FOR UPDATE',
-            );
-            $lockSizesStmt = $this->pdo->prepare(
-                'SELECT id, size_name, stock_quantity FROM product_size_stocks WHERE product_id = ? ORDER BY id ASC FOR UPDATE',
-            );
-            $deductProdStmt = $this->pdo->prepare(
-                'UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ?',
-            );
-            $deductSizeStmt = $this->pdo->prepare(
-                'UPDATE product_size_stocks SET stock_quantity = stock_quantity - ? WHERE id = ?',
-            );
-            $syncTotalStmt = $this->pdo->prepare(
-                'UPDATE products
-                 SET stock_quantity = COALESCE((SELECT SUM(stock_quantity) FROM product_size_stocks WHERE product_id = ?), 0)
-                 WHERE id = ?',
-            );
-
-            foreach ($grouped as $pid => $info) {
-                $lockProdStmt->execute([$pid]);
-                $prod = $lockProdStmt->fetch();
-                if (!is_array($prod)) {
-                    throw new \RuntimeException('Sản phẩm không còn tồn tại trong hệ thống.');
-                }
-
-                $lockSizesStmt->execute([$pid]);
-                $sizeRows = $lockSizesStmt->fetchAll();
-
-                if ($sizeRows !== []) {
-                    $sizeMap = [];
-                    foreach ($sizeRows as $sr) {
-                        $norm = mb_strtolower(trim((string) $sr['size_name']), 'UTF-8');
-                        $sizeMap[$norm] = $sr;
-                    }
-
-                    foreach ($info['by_size'] as $sizeName => $neededQty) {
-                        $normReq = mb_strtolower($sizeName, 'UTF-8');
-                        $targetRow = $normReq !== '' ? $sizeMap[$normReq] ?? null : $sizeRows[0];
-                        if ($targetRow === null) {
-                            throw new \RuntimeException(
-                                sprintf(
-                                    'Sản phẩm "%s" hiện không còn phân loại Size %s.',
-                                    (string) $prod['name'],
-                                    $sizeName,
-                                ),
-                            );
-                        }
-
-                        $available = (int) ($targetRow['stock_quantity'] ?? 0);
-                        if ($available < $neededQty) {
-                            throw new \RuntimeException(
-                                sprintf(
-                                    'Sản phẩm "%s" (Size %s) chỉ còn %d sản phẩm trong kho (bạn đang chọn %d).',
-                                    (string) $prod['name'],
-                                    (string) $targetRow['size_name'],
-                                    $available,
-                                    $neededQty,
-                                ),
-                            );
-                        }
-                        $deductSizeStmt->execute([$neededQty, (int) $targetRow['id']]);
-                    }
-
-                    $syncTotalStmt->execute([$pid, $pid]);
-                } else {
-                    $neededQty = (int) $info['total'];
-                    $available = (int) ($prod['stock_quantity'] ?? 0);
-                    if ($available < $neededQty) {
-                        throw new \RuntimeException(
-                            sprintf(
-                                'Sản phẩm "%s" chỉ còn %d sản phẩm trong kho (bạn đang chọn %d).',
-                                (string) $prod['name'],
-                                $available,
-                                $neededQty,
-                            ),
-                        );
-                    }
-                    $deductProdStmt->execute([$neededQty, $pid]);
-                }
-            }
+            // 1. Kiểm tra tồn kho (và chỉ trừ kho ngay khi $deductStockAndCoupon = true, tức đơn COD)
+            $this->validateAndOptionallyDeductItems($cartItems, $deductStockAndCoupon);
 
             // 2. Tạo đơn hàng
             $stmt = $this->pdo->prepare(
@@ -160,8 +91,8 @@ final class OrderRepository
                 ]);
             }
 
-            // 4. Tăng lượt sử dụng coupon nếu có
-            if ($couponCode !== null && $couponCode !== '') {
+            // 4. Tăng lượt sử dụng coupon nếu đơn đã xác nhận trừ kho (COD); đơn online tăng khi thanh toán thành công
+            if ($deductStockAndCoupon && $couponCode !== null && $couponCode !== '') {
                 $couponStmt = $this->pdo->prepare(
                     'UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = UPPER(?)',
                 );
@@ -175,6 +106,181 @@ final class OrderRepository
                 $this->pdo->rollBack();
             }
             throw $e;
+        }
+    }
+
+    /**
+     * Xác nhận thanh toán trực tuyến thành công trong 1 Transaction duy nhất:
+     * - Khóa đơn hàng (FOR UPDATE), đảm bảo idempotent nếu đã paid.
+     * - Kiểm tra & trừ tồn kho theo từng sản phẩm và từng Size (FOR UPDATE).
+     * - Tăng lượt sử dụng mã giảm giá (nếu có).
+     * - Cập nhật payment_status = 'paid', payment_transaction_id, paid_at và status = 'processing'.
+     *
+     * @return array{ok: bool, already_paid?: bool, error?: string}
+     */
+    public function confirmOnlinePaymentAndDeductStock(int $orderId, string $transactionId): array
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $orderStmt = $this->pdo->prepare('SELECT * FROM orders WHERE id = ? FOR UPDATE');
+            $orderStmt->execute([$orderId]);
+            $order = $orderStmt->fetch();
+
+            if (!is_array($order)) {
+                $this->pdo->rollBack();
+                return ['ok' => false, 'error' => 'Không tìm thấy đơn hàng cần thanh toán.'];
+            }
+
+            if ((string) ($order['status'] ?? '') === 'cancelled') {
+                $this->pdo->rollBack();
+                return ['ok' => false, 'error' => 'Đơn hàng này đã bị hủy, không thể thanh toán.'];
+            }
+
+            if ((string) ($order['payment_status'] ?? 'unpaid') === 'paid') {
+                $this->pdo->commit();
+                return ['ok' => true, 'already_paid' => true];
+            }
+
+            $details = $this->getDetails($orderId);
+            $items = [];
+            foreach ($details as $idx => $d) {
+                $items[(string) $idx] = [
+                    'product_id' => (int) ($d['product_id'] ?? 0),
+                    'size' => (string) ($d['selected_size'] ?? ''),
+                    'quantity' => (int) ($d['quantity'] ?? 1),
+                ];
+            }
+
+            if ($items !== []) {
+                $this->validateAndOptionallyDeductItems($items, true);
+            }
+
+            $couponCode = trim((string) ($order['coupon_code'] ?? ''));
+            if ($couponCode !== '') {
+                $couponStmt = $this->pdo->prepare(
+                    'UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = UPPER(?)',
+                );
+                $couponStmt->execute([$couponCode]);
+            }
+
+            $updStmt = $this->pdo->prepare(
+                "UPDATE orders
+                 SET payment_status = 'paid',
+                     payment_transaction_id = ?,
+                     paid_at = NOW(),
+                     status = CASE WHEN status = 'pending' THEN 'processing' ELSE status END
+                 WHERE id = ?",
+            );
+            $updStmt->execute([$transactionId, $orderId]);
+
+            $this->pdo->commit();
+            return ['ok' => true, 'already_paid' => false];
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Khóa mức dòng (FOR UPDATE) kiểm tra tồn kho theo từng sản phẩm & từng Size;
+     * chỉ thực hiện trừ kho khi $deduct = true.
+     *
+     * @param array<string, array<string, mixed>> $items
+     */
+    private function validateAndOptionallyDeductItems(array $items, bool $deduct): void
+    {
+        $grouped = [];
+        foreach ($items as $item) {
+            $pid = (int) $item['product_id'];
+            $sizeKey = trim((string) ($item['size'] ?? ''));
+            $qty = max(1, (int) $item['quantity']);
+            $grouped[$pid]['total'] = ($grouped[$pid]['total'] ?? 0) + $qty;
+            $grouped[$pid]['by_size'][$sizeKey] = ($grouped[$pid]['by_size'][$sizeKey] ?? 0) + $qty;
+        }
+
+        $lockProdStmt = $this->pdo->prepare('SELECT id, name, stock_quantity FROM products WHERE id = ? FOR UPDATE');
+        $lockSizesStmt = $this->pdo->prepare(
+            'SELECT id, size_name, stock_quantity FROM product_size_stocks WHERE product_id = ? ORDER BY id ASC FOR UPDATE',
+        );
+        $deductProdStmt = $this->pdo->prepare('UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ?');
+        $deductSizeStmt = $this->pdo->prepare(
+            'UPDATE product_size_stocks SET stock_quantity = stock_quantity - ? WHERE id = ?',
+        );
+        $syncTotalStmt = $this->pdo->prepare(
+            'UPDATE products
+             SET stock_quantity = COALESCE((SELECT SUM(stock_quantity) FROM product_size_stocks WHERE product_id = ?), 0)
+             WHERE id = ?',
+        );
+
+        foreach ($grouped as $pid => $info) {
+            $lockProdStmt->execute([$pid]);
+            $prod = $lockProdStmt->fetch();
+            if (!is_array($prod)) {
+                throw new \RuntimeException('Sản phẩm không còn tồn tại trong hệ thống.');
+            }
+
+            $lockSizesStmt->execute([$pid]);
+            $sizeRows = $lockSizesStmt->fetchAll();
+
+            if ($sizeRows !== []) {
+                $sizeMap = [];
+                foreach ($sizeRows as $sr) {
+                    $norm = mb_strtolower(trim((string) $sr['size_name']), 'UTF-8');
+                    $sizeMap[$norm] = $sr;
+                }
+
+                foreach ($info['by_size'] as $sizeName => $neededQty) {
+                    $normReq = mb_strtolower($sizeName, 'UTF-8');
+                    $targetRow = $normReq !== '' ? $sizeMap[$normReq] ?? null : $sizeRows[0];
+                    if ($targetRow === null) {
+                        throw new \RuntimeException(
+                            sprintf(
+                                'Sản phẩm "%s" hiện không còn phân loại Size %s.',
+                                (string) $prod['name'],
+                                $sizeName,
+                            ),
+                        );
+                    }
+
+                    $available = (int) ($targetRow['stock_quantity'] ?? 0);
+                    if ($available < $neededQty) {
+                        throw new \RuntimeException(
+                            sprintf(
+                                'Sản phẩm "%s" (Size %s) chỉ còn %d sản phẩm trong kho (bạn đang chọn %d).',
+                                (string) $prod['name'],
+                                (string) $targetRow['size_name'],
+                                $available,
+                                $neededQty,
+                            ),
+                        );
+                    }
+                    if ($deduct) {
+                        $deductSizeStmt->execute([$neededQty, (int) $targetRow['id']]);
+                    }
+                }
+
+                if ($deduct) {
+                    $syncTotalStmt->execute([$pid, $pid]);
+                }
+            } else {
+                $neededQty = (int) $info['total'];
+                $available = (int) ($prod['stock_quantity'] ?? 0);
+                if ($available < $neededQty) {
+                    throw new \RuntimeException(
+                        sprintf(
+                            'Sản phẩm "%s" chỉ còn %d sản phẩm trong kho (bạn đang chọn %d).',
+                            (string) $prod['name'],
+                            $available,
+                            $neededQty,
+                        ),
+                    );
+                }
+                if ($deduct) {
+                    $deductProdStmt->execute([$neededQty, $pid]);
+                }
+            }
         }
     }
 
@@ -285,12 +391,23 @@ final class OrderRepository
     {
         $this->pdo->beginTransaction();
         try {
+            $selStmt = $this->pdo->prepare(
+                'SELECT id, status, payment_method, payment_status FROM orders WHERE id = ? AND user_id = ? FOR UPDATE',
+            );
+            $selStmt->execute([$orderId, $userId]);
+            $order = $selStmt->fetch();
+
+            if (!is_array($order) || (string) ($order['status'] ?? '') !== 'pending') {
+                $this->pdo->commit();
+                return;
+            }
+
             $stmt = $this->pdo->prepare(
                 "UPDATE orders SET status = 'cancelled' WHERE id = ? AND status = 'pending' AND user_id = ?",
             );
             $stmt->execute([$orderId, $userId]);
 
-            if ($stmt->rowCount() > 0) {
+            if ($stmt->rowCount() > 0 && self::hasStockBeenDeducted($order)) {
                 $this->restoreStockForOrder($orderId);
             }
             $this->pdo->commit();
@@ -307,7 +424,7 @@ final class OrderRepository
         $this->pdo->beginTransaction();
         try {
             $stmt = $this->pdo->prepare(
-                'SELECT id, user_id, status, payment_status, coupon_code FROM orders WHERE id = ? FOR UPDATE',
+                'SELECT id, user_id, status, payment_method, payment_status, coupon_code FROM orders WHERE id = ? FOR UPDATE',
             );
             $stmt->execute([$orderId]);
             $order = $stmt->fetch();
@@ -328,14 +445,16 @@ final class OrderRepository
                 return false;
             }
 
-            $this->restoreStockForOrder($orderId);
+            if (self::hasStockBeenDeducted($order)) {
+                $this->restoreStockForOrder($orderId);
 
-            $couponCode = trim((string) ($order['coupon_code'] ?? ''));
-            if ($couponCode !== '') {
-                $couponStmt = $this->pdo->prepare(
-                    'UPDATE coupons SET used_count = GREATEST(0, used_count - 1) WHERE UPPER(code) = UPPER(?)',
-                );
-                $couponStmt->execute([$couponCode]);
+                $couponCode = trim((string) ($order['coupon_code'] ?? ''));
+                if ($couponCode !== '') {
+                    $couponStmt = $this->pdo->prepare(
+                        'UPDATE coupons SET used_count = GREATEST(0, used_count - 1) WHERE UPPER(code) = UPPER(?)',
+                    );
+                    $couponStmt->execute([$couponCode]);
+                }
             }
 
             $delStmt = $this->pdo->prepare('DELETE FROM orders WHERE id = ?');
@@ -390,22 +509,27 @@ final class OrderRepository
     {
         $this->pdo->beginTransaction();
         try {
-            $curStmt = $this->pdo->prepare('SELECT status FROM orders WHERE id = ? FOR UPDATE');
+            $curStmt = $this->pdo->prepare(
+                'SELECT status, payment_method, payment_status FROM orders WHERE id = ? FOR UPDATE',
+            );
             $curStmt->execute([$orderId]);
-            $currentStatus = $curStmt->fetchColumn();
+            $order = $curStmt->fetch();
 
-            if ($currentStatus === false) {
+            if (!is_array($order)) {
                 $this->pdo->rollBack();
                 return;
             }
 
+            $currentStatus = (string) ($order['status'] ?? '');
             $stmt = $this->pdo->prepare('UPDATE orders SET status = ? WHERE id = ?');
             $stmt->execute([$status, $orderId]);
 
-            if ($currentStatus !== 'cancelled' && $status === 'cancelled') {
-                $this->restoreStockForOrder($orderId);
-            } elseif ($currentStatus === 'cancelled' && $status !== 'cancelled') {
-                $this->deductStockForOrder($orderId);
+            if (self::hasStockBeenDeducted($order)) {
+                if ($currentStatus !== 'cancelled' && $status === 'cancelled') {
+                    $this->restoreStockForOrder($orderId);
+                } elseif ($currentStatus === 'cancelled' && $status !== 'cancelled') {
+                    $this->deductStockForOrder($orderId);
+                }
             }
 
             $this->pdo->commit();
