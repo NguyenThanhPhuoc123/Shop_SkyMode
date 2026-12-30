@@ -7,6 +7,7 @@
     .profile-header { background: linear-gradient(135deg, #2c3e50, #000); height: 120px; }
     .avatar-wrapper { margin-top: -60px; position: relative; display: inline-block; }
     .profile-avatar { width: 120px; height: 120px; border-radius: 25px; object-fit: cover; border: 5px solid #fff; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+    .profile-avatar-fallback { display: inline-flex; align-items: center; justify-content: center; background: #eaf5ff; color: #075fb8; font-size: 46px; }
     .btn-save { background: var(--accent); color: #fff; border: none; border-radius: 12px; padding: 12px 30px; font-weight: 600; transition: 0.3s; }
     .btn-save:hover { background: #bc8a5f; transform: translateY(-2px); color: #fff; }
     .form-control { border-radius: 12px; padding: 12px; border: 1px solid #eee; background: #f9f9f9; }
@@ -20,7 +21,11 @@
                 <div class="profile-header"></div>
                 <div class="text-center">
                     <div class="avatar-wrapper">
-                        <img src="<?= $e($uploadUrl($authUser['avatar'] ?? 'default-avatar.png')) ?>" id="preview" class="profile-avatar" alt="Avatar">
+                        <?php $hasUserAvatar = $hasAvatar($authUser['avatar'] ?? null); ?>
+                        <img src="<?= $e($uploadUrl($authUser['avatar'] ?? 'default-avatar.png')) ?>" id="preview" class="profile-avatar<?= $hasUserAvatar ? '' : ' d-none' ?>" alt="Avatar">
+                        <div id="previewFallback" class="profile-avatar profile-avatar-fallback<?= $hasUserAvatar ? ' d-none' : '' ?>" aria-label="Ảnh đại diện mặc định">
+                            <i class="fa-solid fa-user"></i>
+                        </div>
                         <label for="file-upload" class="position-absolute bottom-0 end-0 bg-white shadow-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 35px; height: 35px; cursor: pointer; border: 1px solid #eee;">
                             <i class="fa-solid fa-camera text-muted" style="font-size: 14px;"></i>
                         </label>
@@ -63,7 +68,17 @@
 function previewImg(input) {
     if (input.files && input.files[0]) {
         var reader = new FileReader();
-        reader.onload = function(e) { document.getElementById('preview').src = e.target.result; };
+        reader.onload = function(e) {
+            var img = document.getElementById('preview');
+            var fallback = document.getElementById('previewFallback');
+            if (img) {
+                img.src = e.target.result;
+                img.classList.remove('d-none');
+            }
+            if (fallback) {
+                fallback.classList.add('d-none');
+            }
+        };
         reader.readAsDataURL(input.files[0]);
     }
 }

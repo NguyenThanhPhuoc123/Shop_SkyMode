@@ -308,6 +308,16 @@ main,
   border: 1px solid var(--line) !important;
   box-shadow: none !important;
 }
+.user-avatar-fallback {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0;
+  background: #eaf5ff !important;
+  color: var(--accent) !important;
+  border-color: #bfdbfe !important;
+  font-size: 1rem !important;
+}
 .action-circle {
   display: inline-flex !important;
   align-items: center !important;

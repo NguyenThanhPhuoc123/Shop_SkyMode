@@ -217,7 +217,11 @@ $userReview = $review_data['user_review'] ?? null;
                             <div class="review-card">
                                 <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
                                     <div class="d-flex align-items-center gap-3">
-                                        <img src="<?= $e($uploadUrl($rv['user_avatar'] ?? 'default-avatar.png')) ?>" class="review-avatar" alt="<?= $e($rv['user_name']) ?>">
+                                        <?php if ($hasAvatar($rv['user_avatar'] ?? null)): ?>
+                                            <img src="<?= $e($uploadUrl($rv['user_avatar'])) ?>" class="review-avatar" alt="<?= $e($rv['user_name']) ?>">
+                                        <?php else: ?>
+                                            <span class="review-avatar user-avatar-fallback" aria-label="<?= $e($rv['user_name']) ?>"><i class="fa-solid fa-user"></i></span>
+                                        <?php endif; ?>
                                         <div>
                                             <div class="fw-bold"><?= $e($rv['user_name']) ?></div>
                                             <div>

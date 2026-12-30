@@ -116,6 +116,30 @@ img {
   padding: 2px !important;
   background: #fff !important;
 }
+.user-avatar-fallback {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #eaf5ff !important;
+  color: var(--accent) !important;
+  border: 1.5px solid #bfdbfe !important;
+  padding: 0 !important;
+  font-size: 1rem !important;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.user-avatar-fallback:hover,
+.user-avatar-fallback[aria-expanded='true'] {
+  background: var(--accent) !important;
+  color: #fff !important;
+  border-color: var(--accent) !important;
+}
+.user-avatar-fallback.dropdown-toggle::after {
+  display: none !important;
+}
 .navbar-toggler {
   border: 1px solid var(--line) !important;
   border-radius: 12px !important;

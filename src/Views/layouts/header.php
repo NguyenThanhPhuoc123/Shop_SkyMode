@@ -8,7 +8,7 @@
     <link rel="shortcut icon" href="<?= $e($uploadUrl('logo.jpg')) ?>?v=20261122">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="<?= $e($asset('css/user-refresh.css?v=20261220sticky1')) ?>">
+    <link rel="stylesheet" href="<?= $e($asset('css/user-refresh.css?v=20261230avatar1')) ?>">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         window.APP_BASE_URL = <?= json_encode($baseUrl, JSON_UNESCAPED_SLASHES) ?>;
@@ -70,7 +70,13 @@
             </a>
             <?php if ($authUser !== null): ?>
                 <div class="dropdown">
-                    <img src="<?= $e($uploadUrl($authUser['avatar'] ?? 'default-avatar.png')) ?>" class="user-avatar-nav dropdown-toggle" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false" role="button" alt="Tài khoản">
+                    <?php if ($hasAvatar($authUser['avatar'] ?? null)): ?>
+                        <img src="<?= $e($uploadUrl($authUser['avatar'])) ?>" class="user-avatar-nav dropdown-toggle" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false" role="button" alt="Tài khoản">
+                    <?php else: ?>
+                        <button type="button" class="user-avatar-nav user-avatar-fallback dropdown-toggle" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Tài khoản" title="<?= $e($authUser['full_name'] ?? 'Tài khoản') ?>">
+                            <i class="fa-solid fa-user"></i>
+                        </button>
+                    <?php endif; ?>
                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenu">
                         <li class="px-3 py-2 border-bottom mb-2">
                             <div class="small text-muted">Xin chào</div>

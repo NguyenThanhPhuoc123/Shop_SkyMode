@@ -16,7 +16,7 @@
         .st-cancelled { background: #ffebee; color: #f44336; }
         .customer-box { display: flex; align-items: center; gap: 15px; }
     </style>
-    <link rel="stylesheet" href="<?= $e($asset('css/admin-refresh.css?v=20260706fashion1')) ?>">
+    <link rel="stylesheet" href="<?= $e($asset('css/admin-refresh.css?v=20261230avatar1')) ?>">
 </head>
 <body>
 <div class="container-fluid">
@@ -59,7 +59,11 @@
                                 <td class="ps-4 fw-bold"><?= (int) $o['id'] ?></td>
                                 <td>
                                     <div class="customer-box">
-                                        <img src="<?= $e($uploadUrl($o['customer_avatar'] ?? 'default-avatar.png')) ?>" class="cust-avatar" alt="Avatar">
+                                        <?php if ($hasAvatar($o['customer_avatar'] ?? null)): ?>
+                                            <img src="<?= $e($uploadUrl($o['customer_avatar'])) ?>" class="cust-avatar" alt="Avatar">
+                                        <?php else: ?>
+                                            <span class="cust-avatar user-avatar-fallback" aria-label="Avatar"><i class="fa-solid fa-user"></i></span>
+                                        <?php endif; ?>
                                         <div>
                                             <div class="fw-bold"><?= $e($o['customer_name'] ?? $o['full_name']) ?></div>
                                             <div class="small text-muted"><?= $e($o['phone']) ?></div>

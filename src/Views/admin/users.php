@@ -8,7 +8,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="<?= $e($asset('css/admin-refresh.css?v=20260706fashion1')) ?>">
+    <link rel="stylesheet" href="<?= $e($asset('css/admin-refresh.css?v=20261230avatar1')) ?>">
 </head>
 <body>
 <div class="container-fluid">
@@ -48,7 +48,11 @@
                                 <td><?= (int) $u['id'] ?></td>
                                 <td>
                                     <div class="d-flex align-items-center">
-                                        <img src="<?= $e($uploadUrl($u['avatar'] ?? 'default-avatar.png')) ?>" class="user-img me-3" alt="<?= $e($u['full_name']) ?>">
+                                        <?php if ($hasAvatar($u['avatar'] ?? null)): ?>
+                                            <img src="<?= $e($uploadUrl($u['avatar'])) ?>" class="user-img me-3" alt="<?= $e($u['full_name']) ?>">
+                                        <?php else: ?>
+                                            <span class="user-img user-avatar-fallback me-3" aria-label="<?= $e($u['full_name']) ?>"><i class="fa-solid fa-user"></i></span>
+                                        <?php endif; ?>
                                         <div>
                                             <div class="fw-bold text-dark"><?= $e($u['full_name']) ?></div>
                                             <small class="text-muted"><?= $e($u['phone']) ?></small>
